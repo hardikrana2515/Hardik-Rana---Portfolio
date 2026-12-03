@@ -1,0 +1,40 @@
+:root {
+  /* Core Carbon & Brass Palette (docs/06-design-system.md) */
+  --color-canvas: #131414;
+  --color-surface: #272824;
+  --color-deep: #0d0e0d;
+  --color-subtle: #1b1c1a;
+  --color-raised: #343630;
+
+  --color-text: #e6e0d4;
+  --color-text-secondary: #c1bdb3;
+  --color-text-muted: #aaa79e;
+  --color-inverse: #131414;
+  --color-disabled: #76796f;
+
+  --color-brass: #c7a66b;
+  --color-focus: #d8bc87;
+  --color-pressed: #ad8c51;
+
+  --color-border-subtle: #343630;
+  --color-border: #454840;
+
+  /* Semantic Status Tokens */
+  --color-success: #9bb68b;
+  --color-success-bg: #243027;
+  --color-error: #e49b8f;
+  --color-error-bg: #332321;
+  --color-warning: #dfc080;
+  --color-warning-bg: #342d20;
+  --color-info: #9dbac7;
+  --color-info-bg: #202b30;
+
+  /* Typography Families */
+  --font-display: "Archivo Variable", system-ui, -apple-system, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Focus Ring */
+  --focus-outline-width: 2px;
+  --focus-outline-offset: 3px;
+}
