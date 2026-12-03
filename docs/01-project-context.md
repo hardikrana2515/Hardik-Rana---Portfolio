@@ -1,0 +1,2 @@
+# Project context
+Hardik Rana, Full-Stack Developer, MERN & FARM, Surat Gujarat India. Recruiters first, freelance clients second. English only. Premium portfolio with original identity, real engineering evidence and memorable motion. Free tools/hosting, no paid infrastructure without approval. Contact full-time, freelance and collaboration. No NCC. Human approval at every gate. Hero tagline: Designed with intent. Built to work. Three projects in order Nuvora, Talkyy, Wordloom. No confidential employer assets or unverified claims.

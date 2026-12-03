@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+.pnpm-store/
+
+# Next.js & build output
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Testing & diagnostics
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# OS & temporary caches
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local private asset masters (preserved locally, excluded from Git)
+assets-staging/

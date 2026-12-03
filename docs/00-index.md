@@ -1,0 +1,5 @@
+# Specification index
+Authoritative planning synthesis; later explicit human decisions supersede earlier proposals. Approved RB-1.0, CD-1.0, IA-1.0, NAV-1.0, HOME-1.0, EXH-1.0, MEDIA-1.1, CS-1.0, PRO-1.0, AE-1.0, CT-1.1, RUX-1.0, UX-1.0, MF-1.0, ID-1.0, HC-1.0, MT-1.0, SC-1.0, EM-1.0, CSM-1.0, PM-1.0, RM-1.0, MOT-1.0, TS-1.0, ARCH-1.0, INT-1.0, GOV-1.0. TECH-1.0 proposed, G04 pending. Open experiment parameters are not validated design outcomes.
+- 01 project context; 02 content; 03 research; 04 creative; 05 anti-slop; 06 tokens; 07 IA/UX; 08 responsive; 09 motion; 10 components; 11 stack; 12 standards; 13 accessibility/performance; 14 testing; 15 roadmap; 16 progress.
+- brand-identity, photography-direction, asset-inventory, project-evidence, integration-contracts, visual-acceptance, verification-register, decision-log, technical-master-specification and prototype-execution supplement these documents.
+- UX and motion master references are indexes into the canonical numbered files, not conflicting duplicated specs.
