@@ -124,6 +124,19 @@ function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
 
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function smoothstep(t: number): number {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+}
+
 export interface ApertureRect {
   x: number;
   y: number;
@@ -153,23 +166,28 @@ export function computeWordmarkExpansionFrame(
   const e = clamp01(expansion);
   const { anchors, layout } = model;
 
+  // Weighted anchor separation (smooth acceleration/deceleration)
+  const eAnchor = easeInOutCubic(e);
+  // Spacing opens ahead of final anchor lock so emerging letters maintain clearance
+  const eSpacing = easeOutCubic(e);
+
   const hPos = {
-    x: Number(lerp(anchors.hStartX, anchors.hEndX, e).toFixed(2)),
-    y: Number(lerp(anchors.hStartY, anchors.hEndY, e).toFixed(2)),
+    x: Number(lerp(anchors.hStartX, anchors.hEndX, eAnchor).toFixed(2)),
+    y: Number(lerp(anchors.hStartY, anchors.hEndY, eAnchor).toFixed(2)),
   };
   const rPos = {
-    x: Number(lerp(anchors.rStartX, anchors.rEndX, e).toFixed(2)),
-    y: Number(lerp(anchors.rStartY, anchors.rEndY, e).toFixed(2)),
+    x: Number(lerp(anchors.rStartX, anchors.rEndX, eAnchor).toFixed(2)),
+    y: Number(lerp(anchors.rStartY, anchors.rEndY, eAnchor).toFixed(2)),
   };
 
   // Delayed R01 -> R02 lower-stem refinement inside the continuous expansion
-  const rMorphProgress = clamp01((e - 0.08) / 0.78);
+  const rMorphProgress = smoothstep((e - 0.1) / 0.72);
 
-  // Unified emergence opacity across all 8 interior/trailing glyphs (zero per-letter stagger)
-  const emergingOpacity = clamp01((e - 0.08) / 0.28);
+  // Independent visibility progression: letters emerge only once spatial clearance > 90%
+  const emergingOpacity = smoothstep((e - 0.32) / 0.4);
 
-  const hardikCompression = lerp(0.22, 1, e);
-  const ranaCompression = lerp(0.25, 1, e);
+  const hardikCompression = lerp(0.76, 1, eSpacing);
+  const ranaCompression = lerp(0.78, 1, eSpacing);
 
   const positions = {} as Record<WordmarkInstanceId, { x: number; y: number }>;
   for (const inst of model.instances) {

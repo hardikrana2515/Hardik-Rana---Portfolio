@@ -181,6 +181,52 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
     }
   });
 
+  test("drives 2.5D pointer depth, magnetic CTA, and contextual VIEW pill with neutral reset", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HERO_URL);
+    await expect(page.locator('[data-motion-readout="true"]')).toContainText(
+      "phase: resolved",
+      { timeout: 5000 }
+    );
+
+    // Move pointer to right-bottom quadrant of hero
+    await page.mouse.move(1200, 700, { steps: 6 });
+    await page.waitForTimeout(700);
+
+    const portraitTransform = await page
+      .locator('[data-depth-layer="portrait"]')
+      .evaluate((el) => getComputedStyle(el).transform);
+    const wordmarkTransform = await page
+      .locator('[data-depth-layer="wordmark"]')
+      .evaluate((el) => getComputedStyle(el).transform);
+    expect(portraitTransform).not.toBe("none");
+    expect(wordmarkTransform).not.toBe("none");
+
+    // Hover Project Index row -> contextual VIEW pill becomes visible
+    const firstRow = page.locator('[data-pointer-pill-label="VIEW"]').first();
+    await firstRow.hover();
+    await page.waitForTimeout(250);
+    const pillOpacity = await page
+      .locator('[data-contextual-pill="true"]')
+      .evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(pillOpacity).toBeGreaterThan(0.5);
+
+    // Hover Explore Work -> inner span displaces magnetically while outer <a> stays stationary
+    const exploreLink = page.locator('[data-magnetic-target="explore"]');
+    const boxBefore = await exploreLink.boundingBox();
+    await exploreLink.hover();
+    await page.mouse.move(
+      (boxBefore?.x ?? 100) + (boxBefore?.width ?? 100) - 4,
+      (boxBefore?.y ?? 100) + 10,
+      { steps: 4 }
+    );
+    await page.waitForTimeout(450);
+    const boxAfter = await exploreLink.boundingBox();
+    expect(boxAfter?.x).toBe(boxBefore?.x);
+  });
+
   test("passes axe accessibility scan on desktop and mobile", async ({
     page,
   }) => {

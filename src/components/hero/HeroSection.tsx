@@ -6,6 +6,7 @@ import {
   HERO_WORDMARK_HORIZONTAL,
 } from "@/lib/hero-identity";
 import type { MotionMode } from "@/motion/policy";
+import { ContextualPointerPill } from "./ContextualPointerPill";
 import { HeroActions } from "./HeroActions";
 import { HeroHeader } from "./HeroHeader";
 import {
@@ -29,7 +30,7 @@ const PREPAINT_INTRO_GUARD = `(function(){try{if(window.matchMedia("(prefers-red
 
 /**
  * Complete Industrial Cinema Hero (PRT-A).
- * Renders accessible static fallback immediately, enhanced by HeroMotionController.
+ * Uses independent nested layers for entrance, 2.5D pointer depth, and future MOT-03 scroll.
  */
 export function HeroSection({
   forcedMode = "auto",
@@ -55,6 +56,8 @@ export function HeroSection({
         onStateChange={onMotionStateChange}
       />
 
+      <ContextualPointerPill className={styles.contextualPill} />
+
       <HeroHeader
         className={styles.header}
         innerClassName={styles.headerInner}
@@ -71,19 +74,25 @@ export function HeroSection({
         <div className={styles.visualComposite}>
           <HeroPortrait
             frameClassName={styles.portraitFrame}
+            depthLayerClassName={styles.depthLayer}
+            scrollLayerClassName={styles.scrollLayer}
             apertureClassName={styles.portraitAperture}
             imageClassName={styles.portraitImg}
           />
 
           <div className={styles.wordmarkSlot}>
-            <IdentityWordmark
-              model={HERO_WORDMARK_HORIZONTAL}
-              className={styles.wordmarkHorizontal}
-            />
-            <IdentityWordmark
-              model={HERO_WORDMARK_FOLDED}
-              className={styles.wordmarkFolded}
-            />
+            <div className={styles.depthLayer} data-depth-layer="wordmark">
+              <div className={styles.scrollLayer} data-scroll-layer="wordmark">
+                <IdentityWordmark
+                  model={HERO_WORDMARK_HORIZONTAL}
+                  className={styles.wordmarkHorizontal}
+                />
+                <IdentityWordmark
+                  model={HERO_WORDMARK_FOLDED}
+                  className={styles.wordmarkFolded}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -98,6 +107,7 @@ export function HeroSection({
             <HeroActions
               className={styles.actionsRow}
               primaryClassName={styles.primaryAction}
+              magneticInnerClassName={styles.magneticInner}
               secondaryClassName={styles.secondaryAction}
             />
           </div>

@@ -49,8 +49,22 @@ describe("PRT-A hero identity model", () => {
     const mid = computeWordmarkExpansionFrame(HERO_WORDMARK_HORIZONTAL, 0.5);
     expect(mid.hPos.x).toBeGreaterThan(0);
     expect(mid.hPos.x).toBeLessThan(HERO_WORDMARK_HORIZONTAL.anchors.hStartX);
-    expect(mid.emergingOpacity).toBe(1);
+    expect(mid.emergingOpacity).toBeGreaterThan(0.1);
     expect(mid.hardikAperture.width).toBeGreaterThan(0);
+
+    // Verify zero adjacent glyph overlap once letters emerge (e >= 0.35)
+    for (const sample of [0.4, 0.55, 0.75, 1]) {
+      const f = computeWordmarkExpansionFrame(HERO_WORDMARK_HORIZONTAL, sample);
+      const hardik = HERO_WORDMARK_HORIZONTAL.instances.filter(
+        (i) => i.word === "HARDIK"
+      );
+      for (let i = 0; i < hardik.length - 1; i++) {
+        const curRight =
+          f.positions[hardik[i].instanceId].x + hardik[i].glyph.width;
+        const nextLeft = f.positions[hardik[i + 1].instanceId].x;
+        expect(curRight).toBeLessThanOrEqual(nextLeft);
+      }
+    }
 
     const end = computeWordmarkExpansionFrame(HERO_WORDMARK_HORIZONTAL, 1);
     expect(end.rMorphProgress).toBe(1);

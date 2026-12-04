@@ -55,11 +55,17 @@ export function HeroProjectIndex({
       aria-label="Selected engineering work"
       data-hero-index="true"
     >
-      <p className={headingClassName}>Selected Index</p>
-      <ol className={listClassName}>
+      <p className={headingClassName} data-hero-index-heading="true">
+        Selected Index
+      </p>
+      <ol className={listClassName} data-hero-index-list="true">
         {HERO_PROJECTS.map((project) => (
-          <li key={project.index}>
-            <a href={project.href} className={itemClassName}>
+          <li key={project.index} data-hero-index-item="true">
+            <a
+              href={project.href}
+              className={itemClassName}
+              data-pointer-pill-label="VIEW"
+            >
               <span className={indexClassName}>{project.index}</span>
               <span className={titleClassName}>{project.title}</span>
               <span className={disciplineClassName}>{project.discipline}</span>

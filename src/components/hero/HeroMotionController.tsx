@@ -12,6 +12,7 @@ import {
   type HeroWordmarkLayout,
 } from "@/lib/hero-identity";
 import { resolveMotionMode, type MotionMode } from "@/motion/policy";
+import { ensureScrollTriggerRegistered } from "@/motion/scroll-trigger";
 
 const SESSION_INTRO_KEY = "hr-portfolio-hero-intro-seen";
 
@@ -57,8 +58,11 @@ interface HeroMotionControllerProps {
 }
 
 /**
- * Single coordinated GSAP master timeline controller for MOT-01 & MOT-02.
- * Drives unified pantograph wordmark expansion + cinematic P06 opacity emergence.
+ * Single coordinated GSAP controller for:
+ * 1. Entrance timeline (MOT-01 pantograph + MOT-02 portrait + staggered editorial)
+ * 2. Desktop 2.5D pointer depth (gsap.quickTo on independent depthLayer wrappers)
+ * 3. Tactile Explore Work magnetic CTA + contextual VIEW pill
+ * 4. Prepared ScrollTrigger registration for future MOT-03 Aperture Descent
  */
 export function HeroMotionController({
   scopeRef,
@@ -112,6 +116,9 @@ export function HeroMotionController({
     const root = scopeRef.current;
     if (!root) return;
 
+    // Prepare ScrollTrigger cleanly without eager MorphSVG/Flip/DrawSVG imports
+    ensureScrollTriggerRegistered();
+
     const ctx = gsap.context(() => {
       const svg = root.querySelector<SVGSVGElement>(
         `svg[data-wordmark-layout="${layout}"]`
@@ -154,14 +161,19 @@ export function HeroMotionController({
       const portraitImg = root.querySelector<HTMLElement>(
         '[data-hero-portrait-img="true"]'
       );
-      const supportEl = root.querySelector<HTMLElement>(
-        '[data-hero-support="true"]'
+      const editorialItems = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          '[data-hero-role="true"], [data-hero-meta="true"], [data-hero-statement="true"]'
+        )
       );
-      const actionsEl = root.querySelector<HTMLElement>(
-        '[data-hero-actions="true"]'
+      const actionItems = Array.from(
+        root.querySelectorAll<HTMLElement>('[data-hero-action-item="true"]')
       );
-      const indexEl = root.querySelector<HTMLElement>(
-        '[data-hero-index="true"]'
+      const indexHeading = root.querySelector<HTMLElement>(
+        '[data-hero-index-heading="true"]'
+      );
+      const indexItems = Array.from(
+        root.querySelectorAll<HTMLElement>('[data-hero-index-item="true"]')
       );
 
       const applyExpansionFrame = (e: number) => {
@@ -221,8 +233,13 @@ export function HeroMotionController({
         if (portraitImg) {
           gsap.set(portraitImg, { opacity: 1, scale: 1, x: 0, y: 0 });
         }
-        for (const el of [supportEl, actionsEl, indexEl]) {
-          if (el) gsap.set(el, { opacity: 1, y: 0 });
+        for (const el of [
+          ...editorialItems,
+          ...actionItems,
+          ...(indexHeading ? [indexHeading] : []),
+          ...indexItems,
+        ]) {
+          gsap.set(el, { opacity: 1, y: 0 });
         }
       };
 
@@ -254,155 +271,319 @@ export function HeroMotionController({
           phase: "resolved",
           progress: 1,
         });
-        return;
-      }
+      } else {
+        if (!isScrubbing && typeof window !== "undefined") {
+          window.sessionStorage.setItem(SESSION_INTRO_KEY, "1");
+          hasPlayedAutoRef.current = true;
+        }
 
-      if (!isScrubbing && typeof window !== "undefined") {
-        window.sessionStorage.setItem(SESSION_INTRO_KEY, "1");
-        hasPlayedAutoRef.current = true;
-      }
+        const timing =
+          computedMode === "adaptive"
+            ? HERO_TIMING_MOBILE
+            : HERO_TIMING_DESKTOP;
+        const isAdaptive = computedMode === "adaptive";
 
-      const timing =
-        computedMode === "adaptive" ? HERO_TIMING_MOBILE : HERO_TIMING_DESKTOP;
-      const isAdaptive = computedMode === "adaptive";
+        if (m02Rest) m02Rest.style.display = "block";
+        if (activeGroup) activeGroup.style.display = "none";
+        applyExpansionFrame(0);
 
-      // Initialize S0 (Exact Original M02) and e=0 pantograph state
-      if (m02Rest) m02Rest.style.display = "block";
-      if (activeGroup) activeGroup.style.display = "none";
-      applyExpansionFrame(0);
-
-      if (portraitImg) {
-        gsap.set(portraitImg, {
-          opacity: 0,
-          scale: isAdaptive ? 1.015 : 1.035,
-          x: 0,
-          y: isAdaptive ? 4 : 8,
-        });
-      }
-      if (supportEl) {
-        gsap.set(supportEl, { opacity: 0, y: isAdaptive ? 10 : 14 });
-      }
-      if (actionsEl) {
-        gsap.set(actionsEl, { opacity: 0, y: isAdaptive ? 8 : 12 });
-      }
-      if (indexEl) {
-        gsap.set(indexEl, { opacity: 0, y: isAdaptive ? 8 : 12 });
-      }
-
-      const expansionProxy = { e: 0 };
-
-      const tl = gsap.timeline({
-        paused: isScrubbing,
-        onUpdate: () => {
-          const p = tl.progress();
-          if (m02Rest && activeGroup) {
-            const atRest = tl.time() < timing.m02HoldEnd && p === 0;
-            m02Rest.style.display = atRest ? "block" : "none";
-            activeGroup.style.display = atRest ? "none" : "block";
-          }
-          onStateChangeRef.current?.({
-            mode: computedMode,
-            layout,
-            phase: p >= 1 ? "resolved" : "playing",
-            progress: p,
+        if (portraitImg) {
+          gsap.set(portraitImg, {
+            opacity: 0,
+            scale: isAdaptive ? 1.015 : 1.035,
+            x: 0,
+            y: isAdaptive ? 4 : 8,
           });
-        },
-        onComplete: () => {
-          applyResolvedFinalState();
-          onStateChangeRef.current?.({
-            mode: computedMode,
-            layout,
-            phase: "resolved",
-            progress: 1,
-          });
-        },
-      });
+        }
+        gsap.set(editorialItems, { opacity: 0, y: isAdaptive ? 8 : 12 });
+        gsap.set(actionItems, { opacity: 0, y: isAdaptive ? 8 : 10 });
+        if (indexHeading) gsap.set(indexHeading, { opacity: 0, y: 8 });
+        gsap.set(indexItems, { opacity: 0, y: isAdaptive ? 8 : 10 });
 
-      // 1. Synchronized S0 -> S1 handoff
-      tl.call(
-        () => {
-          if (m02Rest) m02Rest.style.display = "none";
-          if (activeGroup) activeGroup.style.display = "block";
-        },
-        [],
-        timing.m02HoldEnd
-      );
+        const expansionProxy = { e: 0 };
 
-      // 2. Single continuous pantograph expansion (M02 -> HARDIK RANA)
-      tl.to(
-        expansionProxy,
-        {
-          e: 1,
-          duration: timing.expansionEnd - timing.expansionStart,
-          ease: "power3.inOut",
+        const tl = gsap.timeline({
+          paused: isScrubbing,
           onUpdate: () => {
-            applyExpansionFrame(expansionProxy.e);
+            const p = tl.progress();
+            if (m02Rest && activeGroup) {
+              const atRest = tl.time() < timing.m02HoldEnd && p === 0;
+              m02Rest.style.display = atRest ? "block" : "none";
+              activeGroup.style.display = atRest ? "none" : "block";
+            }
+            onStateChangeRef.current?.({
+              mode: computedMode,
+              layout,
+              phase: p >= 1 ? "resolved" : "playing",
+              progress: p,
+            });
           },
-        },
-        timing.expansionStart
-      );
+          onComplete: () => {
+            applyResolvedFinalState();
+            onStateChangeRef.current?.({
+              mode: computedMode,
+              layout,
+              phase: "resolved",
+              progress: 1,
+            });
+          },
+        });
 
-      // 3. MOT-02 Cinematic P06 Portrait Emergence from Darkness (preserved)
-      if (portraitImg) {
-        tl.to(
-          portraitImg,
-          {
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            duration: timing.portraitEnd - timing.portraitStart,
-            ease: "power2.out",
+        // 1. Synchronized S0 -> S1 handoff
+        tl.call(
+          () => {
+            if (m02Rest) m02Rest.style.display = "none";
+            if (activeGroup) activeGroup.style.display = "block";
           },
-          timing.portraitStart
+          [],
+          timing.m02HoldEnd
         );
+
+        // 2. Single continuous pantograph expansion (linear proxy drives weighted curves)
+        tl.to(
+          expansionProxy,
+          {
+            e: 1,
+            duration: timing.expansionEnd - timing.expansionStart,
+            ease: "none",
+            onUpdate: () => {
+              applyExpansionFrame(expansionProxy.e);
+            },
+          },
+          timing.expansionStart
+        );
+
+        // 3. MOT-02 Cinematic P06 Portrait Emergence from Darkness (preserved)
+        if (portraitImg) {
+          tl.to(
+            portraitImg,
+            {
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              duration: timing.portraitEnd - timing.portraitStart,
+              ease: "power2.out",
+            },
+            timing.portraitStart
+          );
+        }
+
+        // 4. Staggered Editorial Typography, Actions & Mechanical Project Index
+        if (editorialItems.length > 0) {
+          tl.to(
+            editorialItems,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.36,
+              stagger: 0.055,
+              ease: "power2.out",
+            },
+            timing.supportTypeStart
+          );
+        }
+
+        if (actionItems.length > 0) {
+          tl.to(
+            actionItems,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.32,
+              stagger: 0.05,
+              ease: "power2.out",
+            },
+            timing.actionsStart
+          );
+        }
+
+        if (indexHeading) {
+          tl.to(
+            indexHeading,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.28,
+              ease: "power2.out",
+            },
+            timing.supportTypeStart + 0.08
+          );
+        }
+
+        if (indexItems.length > 0) {
+          tl.to(
+            indexItems,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.32,
+              stagger: 0.06,
+              ease: "power2.out",
+            },
+            timing.supportTypeStart + 0.14
+          );
+        }
+
+        timelineRef.current = tl;
+
+        if (isScrubbing && initialScrub !== null) {
+          tl.progress(Math.max(0, Math.min(1, initialScrub)));
+        }
       }
 
-      // 4. Supporting Typography & Actions Resolution
-      if (supportEl) {
-        tl.to(
-          supportEl,
-          {
-            opacity: 1,
-            y: 0,
-            duration: timing.supportTypeEnd - timing.supportTypeStart,
-            ease: "power2.out",
-          },
-          timing.supportTypeStart
-        );
-      }
-      if (actionsEl) {
-        tl.to(
-          actionsEl,
-          {
-            opacity: 1,
-            y: 0,
-            duration: timing.actionsEnd - timing.actionsStart,
-            ease: "power2.out",
-          },
-          timing.actionsStart
-        );
-      }
-      if (indexEl) {
-        tl.to(
-          indexEl,
-          {
-            opacity: 1,
-            y: 0,
-            duration: timing.actionsEnd - timing.actionsStart,
-            ease: "power2.out",
-          },
-          timing.actionsStart
-        );
-      }
+      // Desktop-only fine-pointer interactive layer (2.5D depth, magnetic CTA, contextual pill)
+      const isFinePointer =
+        typeof window !== "undefined" &&
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-      timelineRef.current = tl;
+      const cleanups: Array<() => void> = [];
 
-      if (isScrubbing && initialScrub !== null) {
-        tl.progress(Math.max(0, Math.min(1, initialScrub)));
+      if (computedMode === "full" && isFinePointer) {
+        const portraitDepth = root.querySelector<HTMLElement>(
+          '[data-depth-layer="portrait"]'
+        );
+        const wordmarkDepth = root.querySelector<HTMLElement>(
+          '[data-depth-layer="wordmark"]'
+        );
+        const magneticTarget = root.querySelector<HTMLElement>(
+          '[data-magnetic-target="explore"]'
+        );
+        const magneticInner = root.querySelector<HTMLElement>(
+          '[data-magnetic-inner="explore"]'
+        );
+        const pillEl = root.querySelector<HTMLElement>(
+          '[data-contextual-pill="true"]'
+        );
+
+        const pX = portraitDepth
+          ? gsap.quickTo(portraitDepth, "x", {
+              duration: 0.55,
+              ease: "power3.out",
+            })
+          : null;
+        const pY = portraitDepth
+          ? gsap.quickTo(portraitDepth, "y", {
+              duration: 0.55,
+              ease: "power3.out",
+            })
+          : null;
+        const wX = wordmarkDepth
+          ? gsap.quickTo(wordmarkDepth, "x", {
+              duration: 0.55,
+              ease: "power3.out",
+            })
+          : null;
+
+        const onHeroMove = (event: PointerEvent) => {
+          if (timelineRef.current?.isActive()) return;
+          const rect = root.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+          const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+          pX?.(Math.max(-1, Math.min(1, nx)) * 8);
+          pY?.(Math.max(-1, Math.min(1, ny)) * 5);
+          wX?.(Math.max(-1, Math.min(1, nx)) * -4);
+        };
+
+        const onHeroLeave = () => {
+          pX?.(0);
+          pY?.(0);
+          wX?.(0);
+        };
+
+        root.addEventListener("pointermove", onHeroMove);
+        root.addEventListener("pointerleave", onHeroLeave);
+        cleanups.push(() => {
+          root.removeEventListener("pointermove", onHeroMove);
+          root.removeEventListener("pointerleave", onHeroLeave);
+        });
+
+        // Magnetic Explore Work inner visual element (stationary <a> hit target)
+        if (magneticTarget && magneticInner) {
+          const mX = gsap.quickTo(magneticInner, "x", {
+            duration: 0.35,
+            ease: "power3.out",
+          });
+          const mY = gsap.quickTo(magneticInner, "y", {
+            duration: 0.35,
+            ease: "power3.out",
+          });
+
+          const onMagMove = (event: PointerEvent) => {
+            const rect = magneticTarget.getBoundingClientRect();
+            const dx = ((event.clientX - rect.left) / rect.width - 0.5) * 2 * 6;
+            const dy = ((event.clientY - rect.top) / rect.height - 0.5) * 2 * 6;
+            mX(Math.max(-6, Math.min(6, dx)));
+            mY(Math.max(-6, Math.min(6, dy)));
+          };
+          const onMagLeave = () => {
+            mX(0);
+            mY(0);
+          };
+          magneticTarget.addEventListener("pointermove", onMagMove);
+          magneticTarget.addEventListener("pointerleave", onMagLeave);
+          cleanups.push(() => {
+            magneticTarget.removeEventListener("pointermove", onMagMove);
+            magneticTarget.removeEventListener("pointerleave", onMagLeave);
+          });
+        }
+
+        // Restrained contextual VIEW pill on Project Index rows
+        if (pillEl) {
+          const pillX = gsap.quickTo(pillEl, "x", {
+            duration: 0.22,
+            ease: "power3.out",
+          });
+          const pillY = gsap.quickTo(pillEl, "y", {
+            duration: 0.22,
+            ease: "power3.out",
+          });
+
+          const pillTargets = Array.from(
+            root.querySelectorAll<HTMLElement>("[data-pointer-pill-label]")
+          );
+          for (const target of pillTargets) {
+            const onEnter = (event: PointerEvent) => {
+              gsap.set(pillEl, {
+                x: event.clientX + 16,
+                y: event.clientY - 14,
+              });
+              gsap.to(pillEl, {
+                opacity: 1,
+                scale: 1,
+                duration: 0.16,
+                ease: "power2.out",
+                overwrite: "auto",
+              });
+            };
+            const onMove = (event: PointerEvent) => {
+              pillX(event.clientX + 16);
+              pillY(event.clientY - 14);
+            };
+            const onLeave = () => {
+              gsap.to(pillEl, {
+                opacity: 0,
+                scale: 0.92,
+                duration: 0.14,
+                ease: "power2.in",
+                overwrite: "auto",
+              });
+            };
+            target.addEventListener("pointerenter", onEnter);
+            target.addEventListener("pointermove", onMove);
+            target.addEventListener("pointerleave", onLeave);
+            cleanups.push(() => {
+              target.removeEventListener("pointerenter", onEnter);
+              target.removeEventListener("pointermove", onMove);
+              target.removeEventListener("pointerleave", onLeave);
+            });
+          }
+        }
       }
 
       return () => {
-        tl.kill();
+        for (const fn of cleanups) fn();
+        timelineRef.current?.kill();
         timelineRef.current = null;
       };
     }, root);
