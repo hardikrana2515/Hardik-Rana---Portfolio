@@ -1,18 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import {
-  EngineeringFieldCanvas,
-  type FieldSectionMode,
-} from "@/components/environment/EngineeringFieldCanvas";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChapterProgressRail } from "@/components/environment/ChapterProgressRail";
+import { EnvironmentControls } from "@/components/environment/EnvironmentControls";
+import { ReactiveEnvironment } from "@/components/environment/ReactiveEnvironment";
 import { NuvoraExhibition } from "@/components/exhibitions/NuvoraExhibition";
 import { TalkyyExhibition } from "@/components/exhibitions/TalkyyExhibition";
 import { WordloomExhibition } from "@/components/exhibitions/WordloomExhibition";
 import { HeroSection } from "@/components/hero/HeroSection";
 import type { HeroMotionStateReport } from "@/components/hero/HeroMotionController";
+import { MATERIAL_PRESETS } from "@/motion/environment/material-presets";
+import type {
+  EnvironmentTelemetry,
+  EnvironmentTreatmentId,
+  EnvironmentTuningParams,
+} from "@/motion/environment/types";
 import type { MotionMode } from "@/motion/policy";
 import styles from "@/app/prototype/hero/page.module.css";
+
+type ChapterKey = "hero" | "nuvora" | "talkyy" | "wordloom";
 
 export function HeroPrototypeHarness() {
   const [forcedMode, setForcedMode] = useState<MotionMode | "auto">("auto");
@@ -21,8 +27,13 @@ export function HeroPrototypeHarness() {
   const [motionState, setMotionState] = useState<HeroMotionStateReport | null>(
     null
   );
-  const [fieldEnabled, setFieldEnabled] = useState(true);
-  const [activeChapter, setActiveChapter] = useState<FieldSectionMode>("hero");
+  const [treatment, setTreatment] = useState<EnvironmentTreatmentId>("bg-a");
+  const [tuning, setTuning] = useState<EnvironmentTuningParams>({
+    ...MATERIAL_PRESETS["bg-a"].defaults,
+    quality: "auto",
+  });
+  const telemetryRef = useRef<EnvironmentTelemetry | null>(null);
+  const [activeChapter, setActiveChapter] = useState<ChapterKey>("hero");
   const [scrollProgress, setScrollProgress] = useState(0);
 
   const effectiveMode: MotionMode =
@@ -34,7 +45,7 @@ export function HeroPrototypeHarness() {
       const ratio = max > 0 ? window.scrollY / max : 0;
       setScrollProgress(Math.max(0, Math.min(1, ratio)));
 
-      const sections: Array<{ id: string; mode: FieldSectionMode }> = [
+      const sections: Array<{ id: string; mode: ChapterKey }> = [
         { id: "wordloom", mode: "wordloom" },
         { id: "talkyy", mode: "talkyy" },
         { id: "nuvora", mode: "nuvora" },
@@ -59,6 +70,16 @@ export function HeroPrototypeHarness() {
       window.removeEventListener("scroll", updateScroll);
       window.removeEventListener("resize", updateScroll);
     };
+  }, []);
+
+  const handleTreatmentChange = useCallback((next: EnvironmentTreatmentId) => {
+    setTreatment(next);
+    if (next !== "off") {
+      setTuning((prev) => ({
+        ...MATERIAL_PRESETS[next].defaults,
+        quality: prev.quality,
+      }));
+    }
   }, []);
 
   const handleReplay = useCallback(() => {
@@ -86,10 +107,19 @@ export function HeroPrototypeHarness() {
 
   return (
     <div className={styles.pageWrap}>
-      <EngineeringFieldCanvas
+      <ReactiveEnvironment
         mode={effectiveMode}
-        activeSection={activeChapter}
-        enabled={fieldEnabled}
+        treatment={treatment}
+        tuning={tuning}
+        onTelemetryRef={telemetryRef}
+      />
+
+      <EnvironmentControls
+        treatment={treatment}
+        tuning={tuning}
+        telemetryRef={telemetryRef}
+        onTreatmentChange={handleTreatmentChange}
+        onTuningChange={setTuning}
       />
 
       <ChapterProgressRail
@@ -113,12 +143,12 @@ export function HeroPrototypeHarness() {
       {/* Prototype inspection bar placed cleanly below the exhibitions */}
       <section
         className={styles.inspectorSection}
-        aria-label="PRT-B Prototype Controls"
+        aria-label="PRT-B.1 Prototype Controls"
       >
         <div className={styles.inspectorInner}>
           <div className={styles.inspectorMeta}>
             <span className={styles.inspectorTag}>
-              PRT-B PROTOTYPE CONTROLS
+              PRT-B.1 PROTOTYPE CONTROLS
             </span>
             <span
               className={styles.inspectorReadout}
@@ -128,7 +158,7 @@ export function HeroPrototypeHarness() {
               {motionState?.layout ?? "—"} · phase:{" "}
               {motionState?.phase ?? "idle"} · progress:{" "}
               {motionState ? `${Math.round(motionState.progress * 100)}%` : "—"}{" "}
-              · chapter: {activeChapter}
+              · chapter: {activeChapter} · env: {treatment}
             </span>
           </div>
 
@@ -146,13 +176,6 @@ export function HeroPrototypeHarness() {
               onClick={handleClearSession}
             >
               Reset Session Flag
-            </button>
-            <button
-              type="button"
-              className={styles.controlButton}
-              onClick={() => setFieldEnabled((v) => !v)}
-            >
-              Field: {fieldEnabled ? "On" : "Off"}
             </button>
 
             <div

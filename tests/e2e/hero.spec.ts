@@ -242,7 +242,7 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
     expect(mobileScan.violations).toEqual([]);
   });
 
-  test("renders Engineering Field, Chapter Rail, MOT-03 Aperture Descent, and interactive Nuvora/Talkyy/Wordloom exhibitions", async ({
+  test("renders WebGL2 Reactive Environment, material switching, Chapter Rail, MOT-03, and exhibitions", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -252,19 +252,41 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
       { timeout: 5000 }
     );
 
-    // Engineering Field & Chapter Rail present on desktop
-    await expect(page.locator('[data-engineering-field="true"]')).toBeVisible();
+    // Shared WebGL2 Reactive Environment & Chapter Rail present on desktop
+    const canvas = page.locator('[data-reactive-environment="true"]');
+    await expect(canvas).toBeVisible();
+    await expect(canvas).toHaveAttribute("data-treatment", "bg-a");
     await expect(page.locator('[data-chapter-rail="true"]')).toBeVisible();
 
-    // Scroll into Nuvora -> MOT-03 Aperture Descent updates portrait scroll layer
+    // Scroll into Nuvora -> preserves scroll across material switching & updates MOT-03
     await page.evaluate(() => {
       document.getElementById("nuvora")?.scrollIntoView();
     });
     await page.waitForTimeout(450);
+    const scrollBeforeSwitch = await page.evaluate(() => window.scrollY);
     const scrollOpacity = await page
       .locator('[data-scroll-layer="portrait"]')
       .evaluate((el) => Number(getComputedStyle(el).opacity));
     expect(scrollOpacity).toBeLessThan(0.95);
+
+    // Switch BG-A -> BG-B -> BG-C -> Off -> BG-A without losing scrollY
+    await page.getByRole("button", { name: "Architectural Contours" }).click();
+    await expect(canvas).toHaveAttribute("data-treatment", "bg-b");
+    await page.getByRole("button", { name: "Engraved Engineering" }).click();
+    await expect(canvas).toHaveAttribute("data-treatment", "bg-c");
+    await page.getByRole("button", { name: "Off" }).click();
+    await expect(canvas).toBeHidden();
+    await page.getByRole("button", { name: "Magnetic Carbon" }).click();
+    await expect(canvas).toBeVisible();
+    const scrollAfterSwitch = await page.evaluate(() => window.scrollY);
+    expect(Math.abs(scrollAfterSwitch - scrollBeforeSwitch)).toBeLessThan(4);
+
+    // Open Tune drawer & verify pointer impulse + telemetry
+    await page.getByRole("button", { name: "Tune" }).click();
+    await page.mouse.move(400, 300);
+    await page.mouse.move(700, 450, { steps: 6 });
+    await page.waitForTimeout(300);
+    await expect(page.locator('[data-env-telemetry="true"]')).toBeVisible();
 
     // Nuvora interactive media mode & lifecycle stage
     await page.getByRole("tab", { name: "Analytics" }).click();
