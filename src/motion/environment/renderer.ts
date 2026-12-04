@@ -1,5 +1,3 @@
-import { createEngravedAtlasCanvas } from "./engraved-atlas";
-import { MATERIAL_PRESETS } from "./material-presets";
 import {
   ENVIRONMENT_FRAGMENT_SHADER,
   ENVIRONMENT_VERTEX_SHADER,
@@ -10,31 +8,21 @@ import {
   stepDeformationGrid,
   type DeformationGrid,
 } from "./simulation";
-import type {
-  EnvironmentPerformancePolicy,
-  EnvironmentTelemetry,
-  EnvironmentTreatmentId,
-  EnvironmentTuningParams,
+import {
+  MAGNETIC_CARBON_DEFAULTS,
+  type EnvironmentPerformancePolicy,
 } from "./types";
 
 export interface ReactiveRendererOptions {
   canvas: HTMLCanvasElement;
-  treatment: EnvironmentTreatmentId;
-  tuning: EnvironmentTuningParams;
   policy: EnvironmentPerformancePolicy;
   getChapterTarget: () => number;
-  onTelemetry?: (t: EnvironmentTelemetry) => void;
 }
 
 export interface ReactiveRendererHandle {
-  updateConfig: (next: {
-    treatment: EnvironmentTreatmentId;
-    tuning: EnvironmentTuningParams;
-    policy: EnvironmentPerformancePolicy;
-  }) => void;
+  updatePolicy: (nextPolicy: EnvironmentPerformancePolicy) => void;
   injectImpulse: (nx: number, ny: number, dx: number, dy: number) => void;
   wake: () => void;
-  getTelemetry: () => EnvironmentTelemetry;
   dispose: () => void;
 }
 
@@ -55,22 +43,19 @@ function compileShader(
 }
 
 /**
- * Shared native WebGL2 environment renderer.
- * Owns single context, single rAF loop with idle suspension, and full disposal.
+ * Optimized native WebGL2 renderer for BG-A Magnetic Carbon Surface.
+ * Single context, single rAF owner, idle suspension, and full resource disposal.
  */
 export function createReactiveEnvironmentRenderer(
   opts: ReactiveRendererOptions
 ): ReactiveRendererHandle {
   const { canvas } = opts;
-  let treatment = opts.treatment;
-  let tuning = { ...opts.tuning };
   let policy = { ...opts.policy };
 
   let gl: WebGL2RenderingContext | null = null;
   let program: WebGLProgram | null = null;
   let vao: WebGLVertexArrayObject | null = null;
   let fieldTex: WebGLTexture | null = null;
-  let engravedTex: WebGLTexture | null = null;
   let grid: DeformationGrid = createDeformationGrid(
     policy.gridCols,
     policy.gridRows
@@ -83,36 +68,15 @@ export function createReactiveEnvironmentRenderer(
   let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
   let maxEnergy = 0;
   let dpr = 1;
-  let contextLostCount = 0;
   let isDisposed = false;
-  let frameSampleSum = 0;
-  let frameSampleCount = 0;
-  let avgFrameMs = 0;
-  let backend: EnvironmentTelemetry["backend"] = "webgl2";
-
-  const emitTelemetry = (
-    loopState: EnvironmentTelemetry["activeLoopState"]
-  ) => {
-    opts.onTelemetry?.({
-      backend,
-      activeLoopState: loopState,
-      treatment,
-      chapterValue: Number(currentChapter.toFixed(2)),
-      maxEnergy: Number(maxEnergy.toFixed(4)),
-      dpr,
-      avgFrameMs: Number(avgFrameMs.toFixed(2)),
-      contextLostCount,
-    });
-  };
+  let webglReady = false;
 
   const cleanupGlResources = () => {
     if (!gl) return;
     if (fieldTex) gl.deleteTexture(fieldTex);
-    if (engravedTex) gl.deleteTexture(engravedTex);
     if (vao) gl.deleteVertexArray(vao);
     if (program) gl.deleteProgram(program);
     fieldTex = null;
-    engravedTex = null;
     vao = null;
     program = null;
   };
@@ -125,10 +89,7 @@ export function createReactiveEnvironmentRenderer(
       stencil: false,
       powerPreference: "high-performance",
     });
-    if (!context) {
-      backend = "css-fallback";
-      return false;
-    }
+    if (!context) return false;
     gl = context;
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, ENVIRONMENT_VERTEX_SHADER);
@@ -140,7 +101,6 @@ export function createReactiveEnvironmentRenderer(
     if (!vs || !fs) {
       if (vs) gl.deleteShader(vs);
       if (fs) gl.deleteShader(fs);
-      backend = "css-fallback";
       return false;
     }
 
@@ -148,7 +108,6 @@ export function createReactiveEnvironmentRenderer(
     if (!prog) {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      backend = "css-fallback";
       return false;
     }
     gl.attachShader(prog, vs);
@@ -159,27 +118,21 @@ export function createReactiveEnvironmentRenderer(
 
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
       gl.deleteProgram(prog);
-      backend = "css-fallback";
       return false;
     }
     program = prog;
 
     uniforms = {
       uField: gl.getUniformLocation(prog, "uField"),
-      uEngravedTex: gl.getUniformLocation(prog, "uEngravedTex"),
       uResolution: gl.getUniformLocation(prog, "uResolution"),
       uTexelSize: gl.getUniformLocation(prog, "uTexelSize"),
-      uMode: gl.getUniformLocation(prog, "uMode"),
       uChapter: gl.getUniformLocation(prog, "uChapter"),
-      uVisibility: gl.getUniformLocation(prog, "uVisibility"),
-      uBrass: gl.getUniformLocation(prog, "uBrass"),
       uScrollY: gl.getUniformLocation(prog, "uScrollY"),
     };
 
     vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
 
-    // Simulation field texture (RGBA8 with LINEAR filtering)
     fieldTex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fieldTex);
@@ -199,18 +152,7 @@ export function createReactiveEnvironmentRenderer(
       grid.rgbaBuffer
     );
 
-    // Engraved stack heightmap texture
-    engravedTex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, engravedTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    const atlas = createEngravedAtlasCanvas();
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-
-    backend = "webgl2";
+    webglReady = true;
     return true;
   };
 
@@ -231,10 +173,8 @@ export function createReactiveEnvironmentRenderer(
   };
 
   const drawFrame = () => {
-    if (!gl || !program || !vao || !fieldTex || !engravedTex) return;
-    if (treatment === "off") return;
+    if (!gl || !program || !vao || !fieldTex) return;
 
-    const preset = MATERIAL_PRESETS[treatment];
     gl.useProgram(program);
     gl.bindVertexArray(vao);
 
@@ -252,17 +192,10 @@ export function createReactiveEnvironmentRenderer(
       grid.rgbaBuffer
     );
 
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, engravedTex);
-
     gl.uniform1i(uniforms.uField, 0);
-    gl.uniform1i(uniforms.uEngravedTex, 1);
     gl.uniform2f(uniforms.uResolution, canvas.width, canvas.height);
     gl.uniform2f(uniforms.uTexelSize, 1 / grid.cols, 1 / grid.rows);
-    gl.uniform1i(uniforms.uMode, preset.shaderModeIndex);
     gl.uniform1f(uniforms.uChapter, currentChapter);
-    gl.uniform1f(uniforms.uVisibility, tuning.visibility);
-    gl.uniform1f(uniforms.uBrass, tuning.brassHighlight);
     gl.uniform1f(uniforms.uScrollY, lastScrollY);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -276,27 +209,16 @@ export function createReactiveEnvironmentRenderer(
   };
 
   const tick = (now: number) => {
-    if (isDisposed || treatment === "off" || !gl || gl.isContextLost()) {
+    if (isDisposed || !gl || gl.isContextLost()) {
       rafId = null;
-      emitTelemetry(treatment === "off" ? "disabled" : "idle-suspended");
       return;
     }
     if (document.visibilityState !== "visible") {
       rafId = null;
-      emitTelemetry("idle-suspended");
       return;
     }
 
     const dt = lastTime > 0 ? (now - lastTime) / 1000 : 0.016;
-    if (lastTime > 0) {
-      frameSampleSum += now - lastTime;
-      frameSampleCount += 1;
-      if (frameSampleCount >= 20) {
-        avgFrameMs = frameSampleSum / frameSampleCount;
-        frameSampleSum = 0;
-        frameSampleCount = 0;
-      }
-    }
     lastTime = now;
 
     const targetChapter = opts.getChapterTarget();
@@ -306,7 +228,7 @@ export function createReactiveEnvironmentRenderer(
 
     maxEnergy = policy.staticOnly
       ? 0
-      : stepDeformationGrid(grid, dt, tuning.recovery);
+      : stepDeformationGrid(grid, dt, MAGNETIC_CARBON_DEFAULTS.recovery);
 
     drawFrame();
 
@@ -317,21 +239,18 @@ export function createReactiveEnvironmentRenderer(
 
     if (settled) {
       rafId = null;
-      emitTelemetry("idle-suspended");
       return;
     }
 
-    emitTelemetry("active");
     rafId = window.requestAnimationFrame(tick);
   };
 
   const wake = () => {
-    if (isDisposed || treatment === "off" || backend !== "webgl2") return;
+    if (isDisposed || !webglReady) return;
     if (policy.staticOnly) {
       currentChapter = opts.getChapterTarget();
       lastScrollY = window.scrollY;
       drawFrame();
-      emitTelemetry("idle-suspended");
       return;
     }
     if (rafId === null && document.visibilityState === "visible") {
@@ -342,9 +261,8 @@ export function createReactiveEnvironmentRenderer(
 
   const onContextLost = (e: Event) => {
     e.preventDefault();
-    contextLostCount += 1;
+    webglReady = false;
     stopLoop();
-    emitTelemetry("idle-suspended");
   };
 
   const onContextRestored = () => {
@@ -360,7 +278,6 @@ export function createReactiveEnvironmentRenderer(
       wake();
     } else {
       stopLoop();
-      emitTelemetry("idle-suspended");
     }
   };
 
@@ -373,21 +290,15 @@ export function createReactiveEnvironmentRenderer(
   if (initGl()) {
     resize();
     drawFrame();
-    emitTelemetry("idle-suspended");
-  } else {
-    emitTelemetry("disabled");
   }
 
   return {
-    updateConfig(next) {
+    updatePolicy(nextPolicy) {
       const gridChanged =
-        next.policy.gridCols !== policy.gridCols ||
-        next.policy.gridRows !== policy.gridRows;
-      const dprChanged = next.policy.dprCap !== policy.dprCap;
-
-      treatment = next.treatment;
-      tuning = { ...next.tuning };
-      policy = { ...next.policy };
+        nextPolicy.gridCols !== policy.gridCols ||
+        nextPolicy.gridRows !== policy.gridRows;
+      const dprChanged = nextPolicy.dprCap !== policy.dprCap;
+      policy = { ...nextPolicy };
 
       if (gridChanged && gl && fieldTex) {
         grid = createDeformationGrid(policy.gridCols, policy.gridRows);
@@ -407,46 +318,23 @@ export function createReactiveEnvironmentRenderer(
       }
 
       if (dprChanged) resize();
-
-      if (treatment === "off") {
-        stopLoop();
-        emitTelemetry("disabled");
-      } else {
-        drawFrame();
-        wake();
-      }
+      drawFrame();
+      wake();
     },
     injectImpulse(nx, ny, dx, dy) {
-      if (policy.staticOnly || treatment === "off") return;
+      if (policy.staticOnly || !webglReady) return;
       applyPointerImpulse(grid, {
         nx,
         ny,
         dx,
         dy,
         aspect: canvas.width / Math.max(canvas.height, 1),
-        radius: tuning.radius,
-        intensity: tuning.intensity,
+        radius: MAGNETIC_CARBON_DEFAULTS.radius,
+        intensity: MAGNETIC_CARBON_DEFAULTS.intensity,
       });
       wake();
     },
     wake,
-    getTelemetry() {
-      return {
-        backend,
-        activeLoopState:
-          treatment === "off"
-            ? "disabled"
-            : rafId !== null
-              ? "active"
-              : "idle-suspended",
-        treatment,
-        chapterValue: Number(currentChapter.toFixed(2)),
-        maxEnergy: Number(maxEnergy.toFixed(4)),
-        dpr,
-        avgFrameMs: Number(avgFrameMs.toFixed(2)),
-        contextLostCount,
-      };
-    },
     dispose() {
       isDisposed = true;
       stopLoop();

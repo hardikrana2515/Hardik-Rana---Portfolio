@@ -148,9 +148,9 @@
   pointer-events: none;
   background: linear-gradient(
     to top,
-    #020202 0%,
-    rgba(2, 2, 2, 0.72) 18%,
-    rgba(2, 2, 2, 0.14) 40%,
+    #010101 0%,
+    rgba(1, 1, 1, 0.72) 18%,
+    rgba(1, 1, 1, 0.14) 40%,
     transparent 60%
   );
 }

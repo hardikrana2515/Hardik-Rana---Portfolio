@@ -11,45 +11,21 @@ import {
   createReactiveEnvironmentRenderer,
   type ReactiveRendererHandle,
 } from "@/motion/environment/renderer";
-import type {
-  EnvironmentTelemetry,
-  EnvironmentTreatmentId,
-  EnvironmentTuningParams,
-} from "@/motion/environment/types";
 import type { MotionMode } from "@/motion/policy";
 import styles from "./ReactiveEnvironment.module.css";
 
 interface ReactiveEnvironmentProps {
   mode: MotionMode;
-  treatment: EnvironmentTreatmentId;
-  tuning: EnvironmentTuningParams;
-  onTelemetryRef?: React.MutableRefObject<EnvironmentTelemetry | null>;
-  onRendererReady?: (handle: ReactiveRendererHandle | null) => void;
 }
 
 /**
- * Shared native WebGL2 interactive background environment.
- * Owns single canvas and single rAF loop; falls back cleanly to CSS Carbon
- * when Reduced Motion is active, WebGL2 is unavailable, or treatment is "off".
+ * Single production-ready Magnetic Carbon (BG-A) native WebGL2 environment.
+ * Falls back cleanly to near-black CSS when Reduced Motion is active or WebGL2 is unavailable.
  */
-export function ReactiveEnvironment({
-  mode,
-  treatment,
-  tuning,
-  onTelemetryRef,
-  onRendererReady,
-}: ReactiveEnvironmentProps) {
+export function ReactiveEnvironment({ mode }: ReactiveEnvironmentProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<ReactiveRendererHandle | null>(null);
   const pointerRef = useRef<PointerControllerHandle | null>(null);
-
-  const initialTreatmentRef = useRef(treatment);
-  const initialTuningRef = useRef(tuning);
-
-  useEffect(() => {
-    initialTreatmentRef.current = treatment;
-    initialTuningRef.current = tuning;
-  }, [treatment, tuning]);
 
   useEffect(() => {
     if (mode === "reduced") return;
@@ -62,21 +38,15 @@ export function ReactiveEnvironment({
     const policy = resolveEnvironmentPolicy({
       mode,
       isFinePointer,
-      quality: initialTuningRef.current.quality,
+      quality: "auto",
     });
 
     const renderer = createReactiveEnvironmentRenderer({
       canvas,
-      treatment: initialTreatmentRef.current,
-      tuning: initialTuningRef.current,
       policy,
       getChapterTarget: measureContinuousChapterValue,
-      onTelemetry: (t) => {
-        if (onTelemetryRef) onTelemetryRef.current = t;
-      },
     });
     rendererRef.current = renderer;
-    onRendererReady?.(renderer);
 
     const pointerCtrl = createEnvironmentPointerController(
       {
@@ -99,30 +69,8 @@ export function ReactiveEnvironment({
       pointerRef.current = null;
       renderer.dispose();
       rendererRef.current = null;
-      onRendererReady?.(null);
     };
-  }, [mode, onRendererReady, onTelemetryRef]);
-
-  useEffect(() => {
-    const renderer = rendererRef.current;
-    const pointerCtrl = pointerRef.current;
-    if (!renderer || !pointerCtrl) return;
-
-    const isFinePointer = window.matchMedia(
-      "(hover: hover) and (pointer: fine)"
-    ).matches;
-    const policy = resolveEnvironmentPolicy({
-      mode,
-      isFinePointer,
-      quality: tuning.quality,
-    });
-
-    renderer.updateConfig({ treatment, tuning, policy });
-    pointerCtrl.updateOptions({
-      allowPointer: policy.allowPointerDeformation,
-      allowScrollImpulse: policy.allowTouchScrollImpulse,
-    });
-  }, [mode, treatment, tuning]);
+  }, [mode]);
 
   if (mode === "reduced") {
     return null;
@@ -134,8 +82,6 @@ export function ReactiveEnvironment({
       className={styles.canvas}
       aria-hidden="true"
       data-reactive-environment="true"
-      data-treatment={treatment}
-      style={{ display: treatment === "off" ? "none" : "block" }}
     />
   );
 }

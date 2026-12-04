@@ -1,20 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChapterProgressRail } from "@/components/environment/ChapterProgressRail";
-import { EnvironmentControls } from "@/components/environment/EnvironmentControls";
 import { ReactiveEnvironment } from "@/components/environment/ReactiveEnvironment";
 import { NuvoraExhibition } from "@/components/exhibitions/NuvoraExhibition";
 import { TalkyyExhibition } from "@/components/exhibitions/TalkyyExhibition";
 import { WordloomExhibition } from "@/components/exhibitions/WordloomExhibition";
 import { HeroSection } from "@/components/hero/HeroSection";
 import type { HeroMotionStateReport } from "@/components/hero/HeroMotionController";
-import { MATERIAL_PRESETS } from "@/motion/environment/material-presets";
-import type {
-  EnvironmentTelemetry,
-  EnvironmentTreatmentId,
-  EnvironmentTuningParams,
-} from "@/motion/environment/types";
 import type { MotionMode } from "@/motion/policy";
 import styles from "@/app/prototype/hero/page.module.css";
 
@@ -27,12 +20,6 @@ export function HeroPrototypeHarness() {
   const [motionState, setMotionState] = useState<HeroMotionStateReport | null>(
     null
   );
-  const [treatment, setTreatment] = useState<EnvironmentTreatmentId>("bg-a");
-  const [tuning, setTuning] = useState<EnvironmentTuningParams>({
-    ...MATERIAL_PRESETS["bg-a"].defaults,
-    quality: "auto",
-  });
-  const telemetryRef = useRef<EnvironmentTelemetry | null>(null);
   const [activeChapter, setActiveChapter] = useState<ChapterKey>("hero");
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -72,16 +59,6 @@ export function HeroPrototypeHarness() {
     };
   }, []);
 
-  const handleTreatmentChange = useCallback((next: EnvironmentTreatmentId) => {
-    setTreatment(next);
-    if (next !== "off") {
-      setTuning((prev) => ({
-        ...MATERIAL_PRESETS[next].defaults,
-        quality: prev.quality,
-      }));
-    }
-  }, []);
-
   const handleReplay = useCallback(() => {
     setScrubProgress(null);
     setReplayTrigger((n) => n + 1);
@@ -107,20 +84,7 @@ export function HeroPrototypeHarness() {
 
   return (
     <div className={styles.pageWrap}>
-      <ReactiveEnvironment
-        mode={effectiveMode}
-        treatment={treatment}
-        tuning={tuning}
-        onTelemetryRef={telemetryRef}
-      />
-
-      <EnvironmentControls
-        treatment={treatment}
-        tuning={tuning}
-        telemetryRef={telemetryRef}
-        onTreatmentChange={handleTreatmentChange}
-        onTuningChange={setTuning}
-      />
+      <ReactiveEnvironment mode={effectiveMode} />
 
       <ChapterProgressRail
         activeId={activeChapter === "hero" ? "top" : activeChapter}
@@ -158,7 +122,7 @@ export function HeroPrototypeHarness() {
               {motionState?.layout ?? "—"} · phase:{" "}
               {motionState?.phase ?? "idle"} · progress:{" "}
               {motionState ? `${Math.round(motionState.progress * 100)}%` : "—"}{" "}
-              · chapter: {activeChapter} · env: {treatment}
+              · chapter: {activeChapter}
             </span>
           </div>
 
