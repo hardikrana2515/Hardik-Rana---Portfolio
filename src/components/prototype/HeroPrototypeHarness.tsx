@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  EngineeringFieldCanvas,
+  type FieldSectionMode,
+} from "@/components/environment/EngineeringFieldCanvas";
+import { ChapterProgressRail } from "@/components/environment/ChapterProgressRail";
+import { NuvoraExhibition } from "@/components/exhibitions/NuvoraExhibition";
+import { TalkyyExhibition } from "@/components/exhibitions/TalkyyExhibition";
+import { WordloomExhibition } from "@/components/exhibitions/WordloomExhibition";
 import { HeroSection } from "@/components/hero/HeroSection";
 import type { HeroMotionStateReport } from "@/components/hero/HeroMotionController";
 import type { MotionMode } from "@/motion/policy";
@@ -13,6 +21,45 @@ export function HeroPrototypeHarness() {
   const [motionState, setMotionState] = useState<HeroMotionStateReport | null>(
     null
   );
+  const [fieldEnabled, setFieldEnabled] = useState(true);
+  const [activeChapter, setActiveChapter] = useState<FieldSectionMode>("hero");
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  const effectiveMode: MotionMode =
+    motionState?.mode ?? (forcedMode === "auto" ? "full" : forcedMode);
+
+  useEffect(() => {
+    const updateScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? window.scrollY / max : 0;
+      setScrollProgress(Math.max(0, Math.min(1, ratio)));
+
+      const sections: Array<{ id: string; mode: FieldSectionMode }> = [
+        { id: "wordloom", mode: "wordloom" },
+        { id: "talkyy", mode: "talkyy" },
+        { id: "nuvora", mode: "nuvora" },
+        { id: "top", mode: "hero" },
+      ];
+      const readingLine = window.innerHeight * 0.35;
+      for (const s of sections) {
+        const el = document.getElementById(s.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= readingLine) {
+          setActiveChapter(s.mode);
+          break;
+        }
+      }
+    };
+
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("resize", updateScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("resize", updateScroll);
+    };
+  }, []);
 
   const handleReplay = useCallback(() => {
     setScrubProgress(null);
@@ -39,6 +86,17 @@ export function HeroPrototypeHarness() {
 
   return (
     <div className={styles.pageWrap}>
+      <EngineeringFieldCanvas
+        mode={effectiveMode}
+        activeSection={activeChapter}
+        enabled={fieldEnabled}
+      />
+
+      <ChapterProgressRail
+        activeId={activeChapter === "hero" ? "top" : activeChapter}
+        scrollProgress={scrollProgress}
+      />
+
       <HeroSection
         forcedMode={forcedMode}
         replayTrigger={replayTrigger}
@@ -46,15 +104,21 @@ export function HeroPrototypeHarness() {
         onMotionStateChange={setMotionState}
       />
 
-      {/* Below-the-fold prototype inspection bar (excluded from above-the-fold hero composition) */}
+      <div id="work" data-exhibitions-root="true">
+        <NuvoraExhibition mode={effectiveMode} />
+        <TalkyyExhibition mode={effectiveMode} />
+        <WordloomExhibition mode={effectiveMode} />
+      </div>
+
+      {/* Prototype inspection bar placed cleanly below the exhibitions */}
       <section
         className={styles.inspectorSection}
-        aria-label="PRT-A Hero Prototype Controls"
+        aria-label="PRT-B Prototype Controls"
       >
         <div className={styles.inspectorInner}>
           <div className={styles.inspectorMeta}>
             <span className={styles.inspectorTag}>
-              PRT-A PROTOTYPE CONTROLS
+              PRT-B PROTOTYPE CONTROLS
             </span>
             <span
               className={styles.inspectorReadout}
@@ -63,7 +127,8 @@ export function HeroPrototypeHarness() {
               mode: {motionState?.mode ?? "auto"} · layout:{" "}
               {motionState?.layout ?? "—"} · phase:{" "}
               {motionState?.phase ?? "idle"} · progress:{" "}
-              {motionState ? `${Math.round(motionState.progress * 100)}%` : "—"}
+              {motionState ? `${Math.round(motionState.progress * 100)}%` : "—"}{" "}
+              · chapter: {activeChapter}
             </span>
           </div>
 
@@ -81,6 +146,13 @@ export function HeroPrototypeHarness() {
               onClick={handleClearSession}
             >
               Reset Session Flag
+            </button>
+            <button
+              type="button"
+              className={styles.controlButton}
+              onClick={() => setFieldEnabled((v) => !v)}
+            >
+              Field: {fieldEnabled ? "On" : "Off"}
             </button>
 
             <div
@@ -120,15 +192,10 @@ export function HeroPrototypeHarness() {
         </div>
       </section>
 
-      {/* Minimal anchor landmarks for hero navigation/action verification */}
       <div
         className={styles.anchorLandmarks}
-        aria-label="Prototype anchor landmarks"
+        aria-label="Future section landmarks"
       >
-        <div id="work" className={styles.landmarkItem}>
-          <span>#work</span>
-          <span>Selected Exhibitions Target (PRT-B/PRT-C)</span>
-        </div>
         <div id="capabilities" className={styles.landmarkItem}>
           <span>#capabilities</span>
           <span>Capabilities &amp; Experience Target (PRT-D)</span>

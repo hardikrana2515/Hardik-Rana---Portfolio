@@ -1,5 +1,13 @@
 .pageWrap {
-  background-color: var(--color-canvas);
+  position: relative;
+  background: linear-gradient(
+    to bottom,
+    #020202 0vh,
+    #020202 58vh,
+    #0a0b0b 82vh,
+    var(--color-canvas) 115vh,
+    var(--color-canvas) 100%
+  );
   color: var(--color-text);
 }
 

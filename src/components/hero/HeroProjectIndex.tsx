@@ -10,19 +10,19 @@ const HERO_PROJECTS: HeroProjectIndexEntry[] = [
     index: "01",
     title: "Nuvora",
     discipline: "AI Knowledge Workspace",
-    href: "#work",
+    href: "#nuvora",
   },
   {
     index: "02",
     title: "Talkyy",
     discipline: "Real-Time Video & Messaging",
-    href: "#work",
+    href: "#talkyy",
   },
   {
     index: "03",
     title: "Wordloom",
     discipline: "Editorial Publishing Platform",
-    href: "#work",
+    href: "#wordloom",
   },
 ];
 

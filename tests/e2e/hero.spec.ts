@@ -241,4 +241,57 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
     const mobileScan = await new AxeBuilder({ page }).analyze();
     expect(mobileScan.violations).toEqual([]);
   });
+
+  test("renders Engineering Field, Chapter Rail, MOT-03 Aperture Descent, and interactive Nuvora/Talkyy/Wordloom exhibitions", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HERO_URL);
+    await expect(page.locator('[data-motion-readout="true"]')).toContainText(
+      "phase: resolved",
+      { timeout: 5000 }
+    );
+
+    // Engineering Field & Chapter Rail present on desktop
+    await expect(page.locator('[data-engineering-field="true"]')).toBeVisible();
+    await expect(page.locator('[data-chapter-rail="true"]')).toBeVisible();
+
+    // Scroll into Nuvora -> MOT-03 Aperture Descent updates portrait scroll layer
+    await page.evaluate(() => {
+      document.getElementById("nuvora")?.scrollIntoView();
+    });
+    await page.waitForTimeout(450);
+    const scrollOpacity = await page
+      .locator('[data-scroll-layer="portrait"]')
+      .evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(scrollOpacity).toBeLessThan(0.95);
+
+    // Nuvora interactive media mode & lifecycle stage
+    await page.getByRole("tab", { name: "Analytics" }).click();
+    await expect(
+      page.getByAltText("Nuvora token usage and quota analytics")
+    ).toBeVisible();
+    await page.getByRole("button", { name: /QUOTA_RESERVED/i }).click();
+    await expect(page.locator("#nuvora")).toContainText("50k daily");
+
+    // Talkyy Signal Trace interaction
+    await page.locator("#talkyy").scrollIntoViewIfNeeded();
+    await page.getByRole("tab", { name: "Call Signaling" }).click();
+    await expect(page.locator("#talkyy")).toContainText("WebRTC");
+
+    // Wordloom Editorial stage interaction
+    await page.locator("#wordloom").scrollIntoViewIfNeeded();
+    await page.getByRole("tab", { name: "Publish" }).click();
+    await expect(page.locator("#wordloom")).toContainText("JWT");
+
+    // Mobile hides chapter rail and keeps 0 overflow
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('[data-chapter-rail="true"]')).toBeHidden();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(false);
+  });
 });

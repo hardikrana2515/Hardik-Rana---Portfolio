@@ -1,13 +1,8 @@
 .heroRoot {
   position: relative;
+  z-index: 2;
   min-height: 100dvh;
-  background: linear-gradient(
-    to bottom,
-    #020202 0%,
-    #020202 58%,
-    #0a0b0b 78%,
-    var(--color-canvas) 100%
-  );
+  background-color: transparent;
   color: var(--color-text);
   overflow-x: clip;
 }

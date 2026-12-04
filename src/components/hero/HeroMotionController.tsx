@@ -431,6 +431,54 @@ export function HeroMotionController({
         }
       }
 
+      // MOT-03 Aperture Descent (scroll-linked exit into project exhibitions, native scroll preserved)
+      if (
+        computedMode !== "reduced" &&
+        (scrubProgressRef.current === null ||
+          scrubProgressRef.current === undefined)
+      ) {
+        const portraitScroll = root.querySelector<HTMLElement>(
+          '[data-scroll-layer="portrait"]'
+        );
+        const wordmarkScroll = root.querySelector<HTMLElement>(
+          '[data-scroll-layer="wordmark"]'
+        );
+        const isAdaptiveScroll = computedMode === "adaptive";
+        if (portraitScroll || wordmarkScroll) {
+          const descentTl = gsap.timeline({
+            scrollTrigger: {
+              trigger: root,
+              start: "top top",
+              end: "bottom top",
+              scrub: isAdaptiveScroll ? 0.15 : 0.25,
+            },
+          });
+          if (portraitScroll) {
+            descentTl.to(
+              portraitScroll,
+              {
+                scale: isAdaptiveScroll ? 0.96 : 0.94,
+                opacity: 0.35,
+                y: isAdaptiveScroll ? -24 : -50,
+                ease: "none",
+              },
+              0
+            );
+          }
+          if (wordmarkScroll) {
+            descentTl.to(
+              wordmarkScroll,
+              {
+                scale: isAdaptiveScroll ? 0.96 : 0.92,
+                y: isAdaptiveScroll ? -16 : -32,
+                ease: "none",
+              },
+              0
+            );
+          }
+        }
+      }
+
       // Desktop-only fine-pointer interactive layer (2.5D depth, magnetic CTA, contextual pill)
       const isFinePointer =
         typeof window !== "undefined" &&
