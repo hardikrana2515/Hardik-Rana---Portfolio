@@ -27,13 +27,10 @@ import styles from "@/app/prototype/hero/page.module.css";
 type ChapterKey = "hero" | "nuvora" | "talkyy" | "wordloom";
 
 export function HeroPrototypeHarness() {
-  const [forcedMode, setForcedMode] = useState<MotionMode | "auto">("auto");
-  const [replayTrigger, setReplayTrigger] = useState(0);
-  const [scrubProgress, setScrubProgress] = useState<number | null>(null);
-  const [motionState, setMotionState] = useState<HeroMotionStateReport | null>(
-    null
-  );
-  const [activeChapter, setActiveChapter] = useState<ChapterKey>("hero");
+  const [forcedMode] = useState<MotionMode | "auto">("auto");
+  const [replayTrigger] = useState(0);
+  const [scrubProgress] = useState<number | null>(null);
+  const [motionState, setMotionState] = useState<HeroMotionStateReport | null>(null);
   const [globalChapterId, setGlobalChapterId] =
     useState<GlobalChapterId>("home");
   const [activeProject, setActiveProject] = useState<ExhibitionId>("nuvora");
@@ -69,7 +66,6 @@ export function HeroPrototypeHarness() {
       }
 
       setGlobalChapterId(matched);
-      setActiveChapter(matched === "work" ? activeProject : "hero");
     };
 
     updateScroll();
@@ -120,29 +116,6 @@ export function HeroPrototypeHarness() {
     },
     [effectiveMode]
   );
-
-  const handleReplay = useCallback(() => {
-    setScrubProgress(null);
-    setReplayTrigger((n) => n + 1);
-  }, []);
-
-  const handleModeChange = useCallback((mode: MotionMode | "auto") => {
-    setScrubProgress(null);
-    setForcedMode(mode);
-    setReplayTrigger((n) => n + 1);
-  }, []);
-
-  const handleScrub = useCallback((value: number) => {
-    setScrubProgress(value);
-  }, []);
-
-  const handleClearSession = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.sessionStorage.removeItem("hr-portfolio-hero-intro-seen");
-    }
-    setScrubProgress(null);
-    setReplayTrigger((n) => n + 1);
-  }, []);
 
   return (
     <div className={styles.pageWrap}>
