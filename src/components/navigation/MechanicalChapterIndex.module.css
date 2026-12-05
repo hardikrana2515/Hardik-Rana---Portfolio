@@ -1,0 +1,104 @@
+.rail {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .rail {
+    position: fixed;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    display: block;
+    pointer-events: auto;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.65rem;
+  }
+
+  .item {
+    margin: 0;
+    padding: 0;
+  }
+
+  .btn,
+  .btnActive {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.35rem 0;
+    min-height: 28px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: right;
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition:
+      opacity 180ms var(--ease-precision),
+      transform 180ms var(--ease-precision),
+      color 180ms var(--ease-precision);
+  }
+
+  .btn .label {
+    color: var(--color-text-muted);
+    opacity: 0;
+    transform: translateX(6px);
+  }
+
+  .btn:hover .label,
+  .btn:focus-visible .label {
+    opacity: 1;
+    transform: translateX(0);
+    color: var(--color-text);
+  }
+
+  .btnActive .label {
+    color: var(--color-brass);
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .marker {
+    display: block;
+    height: 1.5px;
+    transition:
+      width 220ms var(--ease-precision),
+      background-color 220ms var(--ease-precision);
+  }
+
+  .btn .marker {
+    width: 14px;
+    background-color: #4a4c45;
+  }
+
+  .btn:hover .marker,
+  .btn:focus-visible .marker {
+    width: 22px;
+    background-color: var(--color-text-secondary);
+  }
+
+  .btnActive .marker {
+    width: 28px;
+    background-color: var(--color-brass);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label,
+  .marker {
+    transition: none;
+  }
+}

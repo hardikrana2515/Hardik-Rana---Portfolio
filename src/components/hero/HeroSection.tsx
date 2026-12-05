@@ -5,6 +5,10 @@ import {
   HERO_WORDMARK_FOLDED,
   HERO_WORDMARK_HORIZONTAL,
 } from "@/lib/hero-identity";
+import type {
+  GlobalChapterDefinition,
+  GlobalChapterId,
+} from "@/lib/navigation/chapters";
 import type { MotionMode } from "@/motion/policy";
 import { ContextualPointerPill } from "./ContextualPointerPill";
 import { HeroActions } from "./HeroActions";
@@ -24,6 +28,8 @@ interface HeroSectionProps {
   replayTrigger?: number;
   scrubProgress?: number | null;
   onMotionStateChange?: (report: HeroMotionStateReport) => void;
+  activeChapterId?: GlobalChapterId;
+  onNavigateChapter?: (chapter: GlobalChapterDefinition) => void;
 }
 
 /**
@@ -35,6 +41,8 @@ export function HeroSection({
   replayTrigger = 0,
   scrubProgress = null,
   onMotionStateChange,
+  activeChapterId = "home",
+  onNavigateChapter,
 }: HeroSectionProps) {
   const scopeRef = useRef<HTMLElement>(null);
 
@@ -63,8 +71,9 @@ export function HeroSection({
         navLinkClassName={styles.navLink}
         resumeClassName={styles.resumeLink}
         menuButtonClassName={styles.menuButton}
-        drawerClassName={styles.mobileDrawer}
-        drawerLinkClassName={styles.drawerLink}
+        activeChapterId={activeChapterId}
+        onNavigateChapter={onNavigateChapter}
+        motionMode={forcedMode === "auto" ? "full" : forcedMode}
       />
 
       <div className={styles.stage}>

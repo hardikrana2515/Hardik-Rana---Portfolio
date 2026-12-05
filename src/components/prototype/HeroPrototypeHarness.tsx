@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ReactiveEnvironment } from "@/components/environment/ReactiveEnvironment";
 import { SelectedWorkExhibition } from "@/components/exhibitions/SelectedWorkExhibition";
 import { HeroSection } from "@/components/hero/HeroSection";
 import type { HeroMotionStateReport } from "@/components/hero/HeroMotionController";
+import { MechanicalChapterIndex } from "@/components/navigation/MechanicalChapterIndex";
 import type { ExhibitionId } from "@/lib/exhibitions";
+import {
+  clearWorkRestorationState,
+  readWorkRestorationState,
+  type GlobalChapterDefinition,
+  type GlobalChapterId,
+} from "@/lib/navigation/chapters";
 import type { MotionMode } from "@/motion/policy";
 import styles from "@/app/prototype/hero/page.module.css";
 
@@ -19,7 +26,10 @@ export function HeroPrototypeHarness() {
     null
   );
   const [activeChapter, setActiveChapter] = useState<ChapterKey>("hero");
+  const [globalChapterId, setGlobalChapterId] =
+    useState<GlobalChapterId>("home");
   const [activeProject, setActiveProject] = useState<ExhibitionId>("nuvora");
+  const scrollToProjectRef = useRef<((id: ExhibitionId) => void) | null>(null);
 
   const effectiveMode: MotionMode =
     motionState?.mode ?? (forcedMode === "auto" ? "full" : forcedMode);
@@ -30,8 +40,10 @@ export function HeroPrototypeHarness() {
       const readingLine = window.innerHeight * 0.35;
       if (workEl && workEl.getBoundingClientRect().top <= readingLine) {
         setActiveChapter(activeProject);
+        setGlobalChapterId("work");
       } else {
         setActiveChapter("hero");
+        setGlobalChapterId("home");
       }
     };
 
@@ -43,6 +55,46 @@ export function HeroPrototypeHarness() {
       window.removeEventListener("resize", updateScroll);
     };
   }, [activeProject]);
+
+  // Explicit one-shot restoration when returning from /work/[slug]
+  useEffect(() => {
+    const restored = readWorkRestorationState();
+    if (!restored) return;
+    clearWorkRestorationState();
+
+    const timer = window.setTimeout(() => {
+      if (scrollToProjectRef.current) {
+        scrollToProjectRef.current(restored.projectId);
+      } else if (restored.scrollY > 0) {
+        window.scrollTo({ top: restored.scrollY, behavior: "auto" });
+      }
+    }, 90);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleNavigateChapter = useCallback(
+    (chapter: GlobalChapterDefinition) => {
+      const behavior: ScrollBehavior =
+        effectiveMode === "reduced" ? "auto" : "smooth";
+
+      if (chapter.anchorId === "top") {
+        window.scrollTo({ top: 0, behavior });
+        return;
+      }
+
+      if (chapter.id === "work" && scrollToProjectRef.current) {
+        scrollToProjectRef.current("nuvora");
+        return;
+      }
+
+      const target = document.getElementById(chapter.anchorId);
+      if (target) {
+        target.scrollIntoView({ behavior, block: "start" });
+      }
+    },
+    [effectiveMode]
+  );
 
   const handleReplay = useCallback(() => {
     setScrubProgress(null);
@@ -76,11 +128,21 @@ export function HeroPrototypeHarness() {
         replayTrigger={replayTrigger}
         scrubProgress={scrubProgress}
         onMotionStateChange={setMotionState}
+        activeChapterId={globalChapterId}
+        onNavigateChapter={handleNavigateChapter}
+      />
+
+      <MechanicalChapterIndex
+        activeChapterId={globalChapterId}
+        onSelectChapter={handleNavigateChapter}
       />
 
       <SelectedWorkExhibition
         mode={effectiveMode}
         onActiveProjectChange={setActiveProject}
+        registerScrollToProject={(fn) => {
+          scrollToProjectRef.current = fn;
+        }}
       />
 
       {/* Prototype inspection bar placed cleanly below the exhibitions */}

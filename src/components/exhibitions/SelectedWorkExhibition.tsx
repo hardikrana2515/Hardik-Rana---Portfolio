@@ -12,6 +12,7 @@ import {
 import { CombinedDeviceShowcase } from "@/components/preview/CombinedDeviceShowcase";
 import { LaptopFrame } from "@/components/preview/LaptopFrame";
 import type { ExhibitionId } from "@/lib/exhibitions";
+import { saveWorkRestorationState } from "@/lib/navigation/chapters";
 import { getPreviewAsset } from "@/lib/preview-media";
 import { WORK_PROJECTS, WORK_PROJECTS_ORDER } from "@/lib/work-projects";
 import type { MotionMode } from "@/motion/policy";
@@ -576,7 +577,14 @@ export function SelectedWorkExhibition({
                 <div className={styles.actionsRow} data-entrance-stagger="true">
                   <Link
                     href={`/work/${activeProject.id}`}
-                    className={styles.primaryLink}
+                    className={`${styles.primaryLink} ic-press`}
+                    onClick={() =>
+                      saveWorkRestorationState({
+                        projectId: activeProject.id,
+                        scrollY: window.scrollY,
+                        timestamp: Date.now(),
+                      })
+                    }
                   >
                     View Project →
                   </Link>
@@ -746,7 +754,14 @@ export function SelectedWorkExhibition({
                     <div className={styles.actionsRow}>
                       <Link
                         href={`/work/${proj.id}`}
-                        className={styles.primaryLink}
+                        className={`${styles.primaryLink} ic-press`}
+                        onClick={() =>
+                          saveWorkRestorationState({
+                            projectId: proj.id,
+                            scrollY: window.scrollY,
+                            timestamp: Date.now(),
+                          })
+                        }
                       >
                         View Project →
                       </Link>

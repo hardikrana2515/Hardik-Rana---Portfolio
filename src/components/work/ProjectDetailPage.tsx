@@ -296,7 +296,17 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
         >
           <Link
             href={`/prototype/hero#${project.id}`}
-            className={styles.backLink}
+            className={`${styles.backLink} ic-underline-link`}
+            onClick={() => {
+              try {
+                window.sessionStorage.setItem(
+                  "hr-portfolio-hero-intro-seen",
+                  "1"
+                );
+              } catch {
+                // Ignore
+              }
+            }}
           >
             ← Back to Selected Work
           </Link>
@@ -623,7 +633,17 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
           <div className={styles.bottomRow}>
             <Link
               href={`/prototype/hero#${project.id}`}
-              className={styles.backLink}
+              className={`${styles.backLink} ic-underline-link`}
+              onClick={() => {
+                try {
+                  window.sessionStorage.setItem(
+                    "hr-portfolio-hero-intro-seen",
+                    "1"
+                  );
+                } catch {
+                  // Ignore
+                }
+              }}
             >
               ← Back to Selected Work
             </Link>
