@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ReactiveEnvironment } from "@/components/environment/ReactiveEnvironment";
@@ -11,6 +12,14 @@ import { WORK_PROJECTS } from "@/lib/work-projects";
 import { resolveMotionMode, type MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
 import styles from "./ProjectDetailPage.module.css";
+
+const EngineeringExplorer = dynamic(
+  () =>
+    import("@/components/explorer/EngineeringExplorer").then(
+      (mod) => mod.EngineeringExplorer
+    ),
+  { ssr: false }
+);
 
 interface ProjectDetailPageProps {
   projectId: ExhibitionId;
@@ -484,11 +493,12 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
             ))}
           </div>
 
-          <div
-            className={styles.architectureFlowBoundary}
-            data-prt-b4-slot={project.id}
-            aria-hidden="true"
-          />
+          <div data-prt-b4-slot={project.id}>
+            <EngineeringExplorer
+              projectId={project.id}
+              motionMode={motionMode}
+            />
+          </div>
         </section>
 
         {/* Technical Decisions */}
