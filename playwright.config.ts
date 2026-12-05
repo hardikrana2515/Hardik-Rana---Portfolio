@@ -19,7 +19,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm exec next start -p 3005 -H 127.0.0.1",
+    command: "npx serve@latest out -l 3005",
     url: "http://127.0.0.1:3005",
     reuseExistingServer: false,
     timeout: 60_000,
