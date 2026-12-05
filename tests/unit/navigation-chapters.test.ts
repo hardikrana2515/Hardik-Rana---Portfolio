@@ -22,7 +22,7 @@ describe("PRT-C Global Chapter Registry & Navigation Contracts", () => {
     ]);
   });
 
-  it("exposes only implemented chapters to visitor-facing controls while preserving PRT-D configuration", () => {
+  it("exposes all 8 implemented chapters in PRT-D while preserving typed configuration", () => {
     const desktop = getAvailableDesktopNavChapters();
     const rail = getAvailableChapterIndexItems();
     const mobile = getAvailableMobileMenuChapters();
@@ -31,8 +31,22 @@ describe("PRT-C Global Chapter Registry & Navigation Contracts", () => {
     expect(rail.every((c) => c.available)).toBe(true);
     expect(mobile.every((c) => c.available)).toBe(true);
 
-    expect(desktop.map((c) => c.id)).toContain("work");
-    expect(rail.map((c) => c.id)).toEqual(["home", "work"]);
+    expect(desktop.map((c) => c.id)).toEqual([
+      "work",
+      "experience",
+      "about",
+      "contact",
+    ]);
+    expect(rail.map((c) => c.id)).toEqual([
+      "home",
+      "work",
+      "experience",
+      "capabilities",
+      "services",
+      "about",
+      "education",
+      "contact",
+    ]);
   });
 
   it("preserves verified resume asset and external GitHub/LinkedIn destinations", () => {

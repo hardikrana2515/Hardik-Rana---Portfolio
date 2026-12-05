@@ -6,7 +6,15 @@ import { SelectedWorkExhibition } from "@/components/exhibitions/SelectedWorkExh
 import { HeroSection } from "@/components/hero/HeroSection";
 import type { HeroMotionStateReport } from "@/components/hero/HeroMotionController";
 import { MechanicalChapterIndex } from "@/components/navigation/MechanicalChapterIndex";
+import { AboutSection } from "@/components/sections/AboutSection";
+import { CapabilitiesSection } from "@/components/sections/CapabilitiesSection";
+import { ContactSection } from "@/components/sections/ContactSection";
+import { EducationSection } from "@/components/sections/EducationSection";
+import { ExperienceSection } from "@/components/sections/ExperienceSection";
+import { FooterSection } from "@/components/sections/FooterSection";
+import { ServicesSection } from "@/components/sections/ServicesSection";
 import type { ExhibitionId } from "@/lib/exhibitions";
+import type { InquiryPurpose } from "@/lib/homepage-content";
 import {
   clearWorkRestorationState,
   readWorkRestorationState,
@@ -29,22 +37,40 @@ export function HeroPrototypeHarness() {
   const [globalChapterId, setGlobalChapterId] =
     useState<GlobalChapterId>("home");
   const [activeProject, setActiveProject] = useState<ExhibitionId>("nuvora");
+  const [contactPurpose, setContactPurpose] = useState<InquiryPurpose>(
+    "Full-time opportunity"
+  );
+  const [purposeNonce, setPurposeNonce] = useState(0);
   const scrollToProjectRef = useRef<((id: ExhibitionId) => void) | null>(null);
 
   const effectiveMode: MotionMode =
     motionState?.mode ?? (forcedMode === "auto" ? "full" : forcedMode);
 
   useEffect(() => {
+    const orderedChapters: Array<{ id: GlobalChapterId; anchor: string }> = [
+      { id: "contact", anchor: "contact" },
+      { id: "education", anchor: "education" },
+      { id: "about", anchor: "about" },
+      { id: "services", anchor: "services" },
+      { id: "capabilities", anchor: "capabilities" },
+      { id: "experience", anchor: "experience" },
+      { id: "work", anchor: "work" },
+    ];
+
     const updateScroll = () => {
-      const workEl = document.getElementById("work");
       const readingLine = window.innerHeight * 0.35;
-      if (workEl && workEl.getBoundingClientRect().top <= readingLine) {
-        setActiveChapter(activeProject);
-        setGlobalChapterId("work");
-      } else {
-        setActiveChapter("hero");
-        setGlobalChapterId("home");
+      let matched: GlobalChapterId = "home";
+
+      for (const ch of orderedChapters) {
+        const el = document.getElementById(ch.anchor);
+        if (el && el.getBoundingClientRect().top <= readingLine) {
+          matched = ch.id;
+          break;
+        }
       }
+
+      setGlobalChapterId(matched);
+      setActiveChapter(matched === "work" ? activeProject : "hero");
     };
 
     updateScroll();
@@ -144,6 +170,44 @@ export function HeroPrototypeHarness() {
           scrollToProjectRef.current = fn;
         }}
       />
+
+      <ExperienceSection mode={effectiveMode} />
+
+      <CapabilitiesSection mode={effectiveMode} />
+
+      <ServicesSection
+        mode={effectiveMode}
+        onInquireService={(purpose) => {
+          setContactPurpose(purpose);
+          setPurposeNonce((n) => n + 1);
+          const contactEl = document.getElementById("contact");
+          contactEl?.scrollIntoView({
+            behavior: effectiveMode === "reduced" ? "auto" : "smooth",
+            block: "start",
+          });
+        }}
+      />
+
+      <AboutSection
+        mode={effectiveMode}
+        onContactClick={() => {
+          const contactEl = document.getElementById("contact");
+          contactEl?.scrollIntoView({
+            behavior: effectiveMode === "reduced" ? "auto" : "smooth",
+            block: "start",
+          });
+        }}
+      />
+
+      <EducationSection mode={effectiveMode} />
+
+      <ContactSection
+        key={purposeNonce}
+        mode={effectiveMode}
+        selectedPurpose={contactPurpose}
+      />
+
+      <FooterSection mode={effectiveMode} />
 
       {/* Prototype inspection bar placed cleanly below the exhibitions */}
       <section
