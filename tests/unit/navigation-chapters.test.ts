@@ -34,7 +34,10 @@ describe("PRT-C Global Chapter Registry & Navigation Contracts", () => {
     expect(desktop.map((c) => c.id)).toEqual([
       "work",
       "experience",
+      "capabilities",
+      "services",
       "about",
+      "education",
       "contact",
     ]);
     expect(rail.map((c) => c.id)).toEqual([

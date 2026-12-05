@@ -5,7 +5,7 @@ test("homepage has zero initial axe accessibility violations", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("gsap-plugin-status").waitFor({ state: "visible" });
+  await page.locator('[data-hero-header="true"]').waitFor({ state: "visible" });
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag22aa"])

@@ -6,7 +6,7 @@ test.describe("PRT-C Global Navigation & Signature Interaction System", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/prototype/hero");
+    await page.goto("/");
 
     const header = page.locator('[data-hero-header="true"]');
     await expect(header).toBeVisible();
@@ -50,7 +50,7 @@ test.describe("PRT-C Global Navigation & Signature Interaction System", () => {
 
     // Browser Back restores /prototype/hero cleanly
     await page.goBack();
-    await page.waitForURL("**/prototype/hero*");
+    await page.waitForURL(/\/(\#.*)?$/);
     await expect(page.locator("#work")).toBeVisible();
 
     // Axe WCAG 2.2 AA check on /prototype/hero
@@ -66,7 +66,7 @@ test.describe("PRT-C Global Navigation & Signature Interaction System", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/prototype/hero");
+    await page.goto("/");
 
     // Chapter rail hidden on mobile
     await expect(page.locator('[data-chapter-rail="true"]')).toBeHidden();
