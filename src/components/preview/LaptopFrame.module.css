@@ -1,0 +1,185 @@
+.laptopRoot {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+/* ── Display Lid ──────────────────────────────────────────────────────────── */
+.lidShell {
+  position: relative;
+  width: 92%;
+  border-radius: 10px 10px 3px 3px;
+  padding: 8px 8px 10px;
+  background: linear-gradient(
+    155deg,
+    #353732 0%,
+    #1b1c19 26%,
+    #0e0f0e 72%,
+    #2b2a24 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(230, 224, 212, 0.16),
+    inset 0 0 0 1px rgba(199, 166, 107, 0.2),
+    0 -2px 24px rgba(0, 0, 0, 0.65);
+}
+
+.bezelTop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 10px;
+  margin-bottom: 4px;
+}
+
+.cameraLens {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: #2c2e2a;
+  box-shadow: 0 0 0 1px rgba(199, 166, 107, 0.22);
+}
+
+.screenViewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: #080908;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.screenImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+/* ── Hinge & Angled Keyboard Deck ─────────────────────────────────────────── */
+.hingeBar {
+  width: 84%;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    #141513 0%,
+    #3a3c36 18%,
+    #0f100f 50%,
+    #3a3c36 82%,
+    #141513 100%
+  );
+  border-left: 1px solid #2b2c28;
+  border-right: 1px solid #2b2c28;
+}
+
+.deckPerspective {
+  width: 100%;
+  perspective: 820px;
+  display: flex;
+  justify-content: center;
+}
+
+.keyboardDeck {
+  position: relative;
+  width: 96%;
+  height: 36px;
+  transform-origin: top center;
+  transform: rotateX(58deg);
+  border-radius: 2px 2px 8px 8px;
+  background: linear-gradient(180deg, #222320 0%, #171816 68%, #2a2b27 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(230, 224, 212, 0.1),
+    inset 0 0 0 1px rgba(199, 166, 107, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 12% 4px;
+}
+
+.keybed {
+  width: 100%;
+  height: 15px;
+  border-radius: 2px;
+  background-color: #0d0e0d;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 12px,
+      transparent 12px,
+      transparent 15px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.45) 0px,
+      rgba(0, 0, 0, 0.45) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  border: 1px solid #272824;
+}
+
+.trackpad {
+  width: 28%;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(199, 166, 107, 0.16);
+  background-color: #141514;
+}
+
+.chassisLip {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  margin-top: -12px;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(
+    90deg,
+    #1c1d1a 0%,
+    #3d3f39 16%,
+    #252622 50%,
+    #3d3f39 84%,
+    #1c1d1a 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(230, 224, 212, 0.14),
+    0 14px 28px -8px rgba(0, 0, 0, 0.92);
+}
+
+.thumbRecess {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background-color: #0d0e0d;
+}
+
+@media (min-width: 768px) {
+  .lidShell {
+    padding: 10px 10px 12px;
+  }
+
+  .keyboardDeck {
+    height: 44px;
+  }
+
+  .keybed {
+    height: 19px;
+  }
+
+  .trackpad {
+    height: 10px;
+  }
+
+  .chassisLip {
+    height: 10px;
+    margin-top: -15px;
+  }
+}

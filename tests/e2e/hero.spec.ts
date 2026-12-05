@@ -263,9 +263,9 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
     await page.mouse.move(320, 320);
     await page.mouse.move(820, 520, { steps: 6 });
 
-    // Scroll into Nuvora -> MOT-03 Aperture Descent updates portrait scroll layer
+    // Scroll into Selected Work -> MOT-03 Aperture Descent updates portrait scroll layer
     await page.evaluate(() => {
-      document.getElementById("nuvora")?.scrollIntoView();
+      document.getElementById("work")?.scrollIntoView();
     });
     await page.waitForTimeout(450);
     const scrollOpacity = await page
@@ -273,25 +273,26 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
       .evaluate((el) => Number(getComputedStyle(el).opacity));
     expect(scrollOpacity).toBeLessThan(0.95);
 
-    // Nuvora interactive media mode & lifecycle stage
-    await page.getByRole("tab", { name: "Analytics" }).click();
-    await expect(
-      page.getByAltText(
-        "Nuvora usage analytics dashboard displaying token consumption and activity breakdown"
-      )
-    ).toBeVisible();
-    await page.getByRole("button", { name: /QUOTA_RESERVED/i }).click();
-    await expect(page.locator("#nuvora")).toContainText("50k daily");
+    // Pinned Selected Work stage starts at Nuvora and switches via project selector / scroll
+    const pinnedStage = page.locator('[data-selected-work-stage="pinned"]');
+    await expect(pinnedStage).toBeVisible();
+    await expect(pinnedStage).toHaveAttribute("data-active-project", "nuvora");
 
-    // Talkyy Signal Trace interaction
-    await page.locator("#talkyy").scrollIntoViewIfNeeded();
-    await page.getByRole("tab", { name: "Call Signaling" }).click();
-    await expect(page.locator("#talkyy")).toContainText("WebRTC");
+    await pinnedStage.getByRole("button", { name: /02 Talkyy/i }).click();
+    await page.waitForTimeout(550);
+    await expect(pinnedStage).toHaveAttribute("data-active-project", "talkyy");
 
-    // Wordloom Editorial stage interaction
-    await page.locator("#wordloom").scrollIntoViewIfNeeded();
-    await page.getByRole("tab", { name: "Publish" }).click();
-    await expect(page.locator("#wordloom")).toContainText("JWT");
+    await pinnedStage.getByRole("button", { name: /03 Wordloom/i }).click();
+    await page.waitForTimeout(550);
+    await expect(pinnedStage).toHaveAttribute(
+      "data-active-project",
+      "wordloom"
+    );
+
+    // Reverse back to Nuvora
+    await pinnedStage.getByRole("button", { name: /01 Nuvora/i }).click();
+    await page.waitForTimeout(550);
+    await expect(pinnedStage).toHaveAttribute("data-active-project", "nuvora");
 
     // Mobile hides chapter rail and keeps 0 overflow
     await page.setViewportSize({ width: 390, height: 844 });

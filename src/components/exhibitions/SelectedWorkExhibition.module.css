@@ -1,0 +1,394 @@
+.section {
+  position: relative;
+  z-index: 5;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 4.5rem 1.25rem 5.5rem;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* ── Desktop Pinned Exhibition Stage ──────────────────────────────────────── */
+.pinnedStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: min(86vh, 780px);
+  padding: 2rem 0;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-bottom: 2rem;
+}
+
+.sectionEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.eyebrowRule {
+  width: 28px;
+  height: 1px;
+  background-color: var(--color-brass);
+}
+
+.projectSelector {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.selectorBtn,
+.selectorBtnActive {
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  background-color: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.selectorBtn {
+  color: var(--color-text-muted);
+}
+
+.selectorBtn:hover,
+.selectorBtn:focus-visible {
+  color: var(--color-text);
+  border-color: var(--color-border-subtle);
+}
+
+.selectorBtnActive {
+  color: var(--color-text);
+  border-color: var(--color-brass);
+  background-color: #161715;
+}
+
+.progressTrack {
+  position: relative;
+  width: 100%;
+  height: 1px;
+  background-color: var(--color-border-subtle);
+  margin-bottom: 2rem;
+}
+
+.progressFill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background-color: var(--color-brass);
+  transform-origin: left center;
+}
+
+.exhibitionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.36fr) minmax(0, 0.64fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  align-items: center;
+}
+
+/* ── Left Editorial Column ────────────────────────────────────────────────── */
+.infoColumn {
+  position: relative;
+  min-height: 340px;
+}
+
+.infoLayer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.infoLayerActive {
+  composes: infoLayer;
+  position: relative;
+  pointer-events: auto;
+}
+
+.metaHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brandMark {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.projectNum {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  color: var(--color-brass);
+}
+
+.projectCategory {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.projectTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 0.96;
+  color: var(--color-text);
+}
+
+.projectRole {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+}
+
+.projectDesc {
+  margin: 0.25rem 0 0;
+  max-width: 40ch;
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.primaryLink,
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.primaryLink {
+  background-color: var(--color-brass);
+  color: var(--color-inverse);
+  font-weight: 500;
+}
+
+.primaryLink:hover,
+.primaryLink:focus-visible {
+  background-color: var(--color-focus);
+}
+
+.secondaryLink {
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.secondaryLink:hover,
+.secondaryLink:focus-visible {
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+}
+
+/* ── Right Dominant Device Stage (Clickable Link) ─────────────────────────── */
+.previewLink {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  padding: 0.5rem 0 1.5rem;
+  border-radius: 6px;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.previewLink:hover {
+  transform: translateY(-3px);
+}
+
+.previewLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 6px;
+}
+
+.deviceStage {
+  position: relative;
+  width: 100%;
+  padding-right: 3%;
+}
+
+.laptopWrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.screenLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #080908;
+}
+
+.screenImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+.phoneWrap {
+  position: absolute;
+  right: 0;
+  bottom: -4%;
+  z-index: 4;
+  width: clamp(132px, 22%, 184px);
+  transform: perspective(900px) rotateY(-4deg) rotateX(2deg);
+  filter: drop-shadow(-10px 18px 24px rgba(0, 0, 0, 0.88));
+}
+
+.phoneShell {
+  width: 100%;
+  border-radius: 24px;
+  padding: 6px;
+  background: linear-gradient(
+    145deg,
+    #454840 0%,
+    #232521 28%,
+    #111211 65%,
+    #3b382f 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(230, 224, 212, 0.16),
+    0 0 0 1px rgba(199, 166, 107, 0.22);
+}
+
+.phoneViewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 457 / 832;
+  border-radius: 18px;
+  overflow: hidden;
+  background-color: #090a09;
+}
+
+.previewHint {
+  position: absolute;
+  left: 0;
+  bottom: -0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  transition: color 180ms ease;
+}
+
+.previewLink:hover .previewHint,
+.previewLink:focus-visible .previewHint {
+  color: var(--color-brass);
+}
+
+/* ── Mobile & Reduced-Motion Stacked Exhibition ───────────────────────────── */
+.stackedHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-bottom: 2.5rem;
+}
+
+.stackedHeading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.stackedList {
+  display: flex;
+  flex-direction: column;
+  gap: 4.5rem;
+}
+
+.stackedCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  padding-bottom: 3rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.stackedCard:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.stackedInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .section {
+    padding: 5.5rem 2.25rem 6.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding: 3rem clamp(2.5rem, 4vw, 4.5rem) 5rem;
+  }
+
+  .stackedCard {
+    grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
+    align-items: center;
+    gap: 3rem;
+  }
+}

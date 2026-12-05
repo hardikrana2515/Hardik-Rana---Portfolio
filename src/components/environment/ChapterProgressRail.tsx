@@ -6,6 +6,7 @@ import styles from "./ChapterProgressRail.module.css";
 interface ChapterProgressRailProps {
   activeId: string;
   scrollProgress: number;
+  onSelectChapter?: (id: string) => void;
 }
 
 /**
@@ -15,6 +16,7 @@ interface ChapterProgressRailProps {
 export function ChapterProgressRail({
   activeId,
   scrollProgress,
+  onSelectChapter,
 }: ChapterProgressRailProps) {
   const clamped = Math.max(0, Math.min(1, scrollProgress));
 
@@ -42,6 +44,12 @@ export function ChapterProgressRail({
                   href={`#${ch.id}`}
                   className={isActive ? styles.linkActive : styles.link}
                   aria-current={isActive ? "location" : undefined}
+                  onClick={(e) => {
+                    if (onSelectChapter) {
+                      e.preventDefault();
+                      onSelectChapter(ch.id);
+                    }
+                  }}
                 >
                   <span className={styles.num}>{ch.index}</span>
                   <span className={styles.label}>{ch.label}</span>

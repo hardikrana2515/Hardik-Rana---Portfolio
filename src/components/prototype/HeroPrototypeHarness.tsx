@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChapterProgressRail } from "@/components/environment/ChapterProgressRail";
 import { ReactiveEnvironment } from "@/components/environment/ReactiveEnvironment";
-import { NuvoraExhibition } from "@/components/exhibitions/NuvoraExhibition";
-import { TalkyyExhibition } from "@/components/exhibitions/TalkyyExhibition";
-import { WordloomExhibition } from "@/components/exhibitions/WordloomExhibition";
+import { SelectedWorkExhibition } from "@/components/exhibitions/SelectedWorkExhibition";
 import { HeroSection } from "@/components/hero/HeroSection";
 import type { HeroMotionStateReport } from "@/components/hero/HeroMotionController";
+import type { ExhibitionId } from "@/lib/exhibitions";
 import type { MotionMode } from "@/motion/policy";
 import styles from "@/app/prototype/hero/page.module.css";
 
@@ -21,7 +20,9 @@ export function HeroPrototypeHarness() {
     null
   );
   const [activeChapter, setActiveChapter] = useState<ChapterKey>("hero");
+  const [activeProject, setActiveProject] = useState<ExhibitionId>("nuvora");
   const [scrollProgress, setScrollProgress] = useState(0);
+  const scrollToProjectRef = useRef<((id: ExhibitionId) => void) | null>(null);
 
   const effectiveMode: MotionMode =
     motionState?.mode ?? (forcedMode === "auto" ? "full" : forcedMode);
@@ -32,21 +33,12 @@ export function HeroPrototypeHarness() {
       const ratio = max > 0 ? window.scrollY / max : 0;
       setScrollProgress(Math.max(0, Math.min(1, ratio)));
 
-      const sections: Array<{ id: string; mode: ChapterKey }> = [
-        { id: "wordloom", mode: "wordloom" },
-        { id: "talkyy", mode: "talkyy" },
-        { id: "nuvora", mode: "nuvora" },
-        { id: "top", mode: "hero" },
-      ];
+      const workEl = document.getElementById("work");
       const readingLine = window.innerHeight * 0.35;
-      for (const s of sections) {
-        const el = document.getElementById(s.id);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= readingLine) {
-          setActiveChapter(s.mode);
-          break;
-        }
+      if (workEl && workEl.getBoundingClientRect().top <= readingLine) {
+        setActiveChapter(activeProject);
+      } else {
+        setActiveChapter("hero");
       }
     };
 
@@ -57,6 +49,16 @@ export function HeroPrototypeHarness() {
       window.removeEventListener("scroll", updateScroll);
       window.removeEventListener("resize", updateScroll);
     };
+  }, [activeProject]);
+
+  const handleSelectChapter = useCallback((id: string) => {
+    if (id === "top") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (id === "nuvora" || id === "talkyy" || id === "wordloom") {
+      scrollToProjectRef.current?.(id);
+    }
   }, []);
 
   const handleReplay = useCallback(() => {
@@ -89,6 +91,7 @@ export function HeroPrototypeHarness() {
       <ChapterProgressRail
         activeId={activeChapter === "hero" ? "top" : activeChapter}
         scrollProgress={scrollProgress}
+        onSelectChapter={handleSelectChapter}
       />
 
       <HeroSection
@@ -98,11 +101,13 @@ export function HeroPrototypeHarness() {
         onMotionStateChange={setMotionState}
       />
 
-      <div id="work" data-exhibitions-root="true">
-        <NuvoraExhibition mode={effectiveMode} />
-        <TalkyyExhibition mode={effectiveMode} />
-        <WordloomExhibition mode={effectiveMode} />
-      </div>
+      <SelectedWorkExhibition
+        mode={effectiveMode}
+        onActiveProjectChange={setActiveProject}
+        registerScrollToProject={(fn) => {
+          scrollToProjectRef.current = fn;
+        }}
+      />
 
       {/* Prototype inspection bar placed cleanly below the exhibitions */}
       <section
