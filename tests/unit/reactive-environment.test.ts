@@ -27,6 +27,10 @@ describe("PRT-B.1 Magnetic Carbon simulation & policy", () => {
       expect(grid.field[i]).toBeGreaterThanOrEqual(-1);
       expect(grid.field[i]).toBeLessThanOrEqual(1);
     }
+    // Convex heightfield channel (index % 3 === 2) stays strictly non-negative
+    for (let i = 2; i < grid.field.length; i += 3) {
+      expect(grid.field[i]).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it("recovers monotonically with time-step-independent damping and settles below idle threshold", () => {

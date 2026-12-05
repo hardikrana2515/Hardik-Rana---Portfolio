@@ -3,12 +3,6 @@ import {
   ENVIRONMENT_VERTEX_SHADER,
 } from "./shaders/environment.glsl";
 import {
-  applyPointerImpulse,
-  createDeformationGrid,
-  stepDeformationGrid,
-  type DeformationGrid,
-} from "./simulation";
-import {
   MAGNETIC_CARBON_DEFAULTS,
   type EnvironmentPerformancePolicy,
 } from "./types";
@@ -24,6 +18,13 @@ export interface ReactiveRendererHandle {
   injectImpulse: (nx: number, ny: number, dx: number, dy: number) => void;
   wake: () => void;
   dispose: () => void;
+}
+
+interface DomeNode {
+  x: number;
+  y: number;
+  sigma: number;
+  amp: number;
 }
 
 function compileShader(
@@ -42,9 +43,12 @@ function compileShader(
   return shader;
 }
 
+const MAX_DOMES = 6;
+
 /**
  * Optimized native WebGL2 renderer for BG-A Magnetic Carbon Surface.
- * Single context, single rAF owner, idle suspension, and full resource disposal.
+ * Evaluates exact per-pixel C-infinity analytical dome normals for razor-sharp,
+ * artifact-free metallic Brass curvature highlights.
  */
 export function createReactiveEnvironmentRenderer(
   opts: ReactiveRendererOptions
@@ -55,28 +59,33 @@ export function createReactiveEnvironmentRenderer(
   let gl: WebGL2RenderingContext | null = null;
   let program: WebGLProgram | null = null;
   let vao: WebGLVertexArrayObject | null = null;
-  let fieldTex: WebGLTexture | null = null;
-  let grid: DeformationGrid = createDeformationGrid(
-    policy.gridCols,
-    policy.gridRows
-  );
+
+  const domes: DomeNode[] = Array.from({ length: MAX_DOMES }, () => ({
+    x: 0.5,
+    y: 0.5,
+    sigma: 0.065,
+    amp: 0,
+  }));
+  const domeFlat = new Float32Array(MAX_DOMES * 4);
+  let headIdx = 0;
+  let lastStampX = -1;
+  let lastStampY = -1;
+
+  // Smooth spring-tracked primary dome under active pointer
+  const activePos = { x: 0.5, y: 0.5, vx: 0, vy: 0, amp: 0, targetAmp: 0 };
 
   let uniforms: Record<string, WebGLUniformLocation | null> = {};
   let rafId: number | null = null;
   let lastTime = 0;
   let currentChapter = opts.getChapterTarget();
-  let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
-  let maxEnergy = 0;
   let dpr = 1;
   let isDisposed = false;
   let webglReady = false;
 
   const cleanupGlResources = () => {
     if (!gl) return;
-    if (fieldTex) gl.deleteTexture(fieldTex);
     if (vao) gl.deleteVertexArray(vao);
     if (program) gl.deleteProgram(program);
-    fieldTex = null;
     vao = null;
     program = null;
   };
@@ -123,34 +132,14 @@ export function createReactiveEnvironmentRenderer(
     program = prog;
 
     uniforms = {
-      uField: gl.getUniformLocation(prog, "uField"),
+      uDomes: gl.getUniformLocation(prog, "uDomes[0]"),
+      uVelocity: gl.getUniformLocation(prog, "uVelocity"),
       uResolution: gl.getUniformLocation(prog, "uResolution"),
-      uTexelSize: gl.getUniformLocation(prog, "uTexelSize"),
       uChapter: gl.getUniformLocation(prog, "uChapter"),
-      uScrollY: gl.getUniformLocation(prog, "uScrollY"),
     };
 
     vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
-
-    fieldTex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fieldTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      grid.cols,
-      grid.rows,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      grid.rgbaBuffer
-    );
 
     webglReady = true;
     return true;
@@ -173,30 +162,29 @@ export function createReactiveEnvironmentRenderer(
   };
 
   const drawFrame = () => {
-    if (!gl || !program || !vao || !fieldTex) return;
+    if (!gl || !program || !vao) return;
+
+    // Pack primary active dome at index 0 + trailing domes 1..5
+    domeFlat[0] = activePos.x;
+    domeFlat[1] = activePos.y;
+    domeFlat[2] = MAGNETIC_CARBON_DEFAULTS.radius * 0.42;
+    domeFlat[3] = activePos.amp;
+
+    for (let i = 1; i < MAX_DOMES; i++) {
+      const d = domes[i];
+      const o = i * 4;
+      domeFlat[o] = d.x;
+      domeFlat[o + 1] = d.y;
+      domeFlat[o + 2] = d.sigma;
+      domeFlat[o + 3] = d.amp;
+    }
 
     gl.useProgram(program);
     gl.bindVertexArray(vao);
-
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fieldTex);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      0,
-      0,
-      grid.cols,
-      grid.rows,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      grid.rgbaBuffer
-    );
-
-    gl.uniform1i(uniforms.uField, 0);
+    gl.uniform4fv(uniforms.uDomes, domeFlat);
+    gl.uniform2f(uniforms.uVelocity, activePos.vx, activePos.vy);
     gl.uniform2f(uniforms.uResolution, canvas.width, canvas.height);
-    gl.uniform2f(uniforms.uTexelSize, 1 / grid.cols, 1 / grid.rows);
     gl.uniform1f(uniforms.uChapter, currentChapter);
-    gl.uniform1f(uniforms.uScrollY, lastScrollY);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -218,17 +206,31 @@ export function createReactiveEnvironmentRenderer(
       return;
     }
 
-    const dt = lastTime > 0 ? (now - lastTime) / 1000 : 0.016;
+    const dt = Math.max(
+      0.001,
+      Math.min(0.05, lastTime > 0 ? (now - lastTime) / 1000 : 0.016)
+    );
     lastTime = now;
 
     const targetChapter = opts.getChapterTarget();
     const chapterDelta = targetChapter - currentChapter;
     currentChapter += chapterDelta * Math.min(1, dt * 8.5);
-    lastScrollY = window.scrollY;
 
-    maxEnergy = policy.staticOnly
-      ? 0
-      : stepDeformationGrid(grid, dt, MAGNETIC_CARBON_DEFAULTS.recovery);
+    // Time-step-independent elastic recovery
+    const decay = Math.exp(-3.8 * MAGNETIC_CARBON_DEFAULTS.recovery * dt);
+    const trailDecay = Math.exp(-4.8 * MAGNETIC_CARBON_DEFAULTS.recovery * dt);
+
+    activePos.amp *= decay;
+    activePos.vx *= decay;
+    activePos.vy *= decay;
+    if (activePos.amp < 0.002) activePos.amp = 0;
+
+    let maxEnergy = activePos.amp;
+    for (let i = 1; i < MAX_DOMES; i++) {
+      domes[i].amp *= trailDecay;
+      if (domes[i].amp < 0.002) domes[i].amp = 0;
+      if (domes[i].amp > maxEnergy) maxEnergy = domes[i].amp;
+    }
 
     drawFrame();
 
@@ -249,7 +251,6 @@ export function createReactiveEnvironmentRenderer(
     if (isDisposed || !webglReady) return;
     if (policy.staticOnly) {
       currentChapter = opts.getChapterTarget();
-      lastScrollY = window.scrollY;
       drawFrame();
       return;
     }
@@ -294,44 +295,39 @@ export function createReactiveEnvironmentRenderer(
 
   return {
     updatePolicy(nextPolicy) {
-      const gridChanged =
-        nextPolicy.gridCols !== policy.gridCols ||
-        nextPolicy.gridRows !== policy.gridRows;
       const dprChanged = nextPolicy.dprCap !== policy.dprCap;
       policy = { ...nextPolicy };
-
-      if (gridChanged && gl && fieldTex) {
-        grid = createDeformationGrid(policy.gridCols, policy.gridRows);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, fieldTex);
-        gl.texImage2D(
-          gl.TEXTURE_2D,
-          0,
-          gl.RGBA,
-          grid.cols,
-          grid.rows,
-          0,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          grid.rgbaBuffer
-        );
-      }
-
       if (dprChanged) resize();
       drawFrame();
       wake();
     },
     injectImpulse(nx, ny, dx, dy) {
       if (policy.staticOnly || !webglReady) return;
-      applyPointerImpulse(grid, {
-        nx,
-        ny,
-        dx,
-        dy,
-        aspect: canvas.width / Math.max(canvas.height, 1),
-        radius: MAGNETIC_CARBON_DEFAULTS.radius,
-        intensity: MAGNETIC_CARBON_DEFAULTS.intensity,
-      });
+      const speed = Math.hypot(dx, dy);
+      activePos.x = nx;
+      activePos.y = ny;
+      activePos.vx = Math.max(-0.08, Math.min(0.08, dx));
+      activePos.vy = Math.max(-0.08, Math.min(0.08, dy));
+      activePos.amp = Math.min(
+        0.95,
+        Math.max(activePos.amp, 0.36 + Math.min(0.55, speed * 9.0))
+      );
+
+      // Stamp subtle trailing dome only when pointer moves meaningfully
+      if (
+        lastStampX < 0 ||
+        Math.hypot(nx - lastStampX, ny - lastStampY) > 0.045
+      ) {
+        headIdx = 1 + (headIdx % (MAX_DOMES - 1));
+        domes[headIdx] = {
+          x: nx,
+          y: ny,
+          sigma: MAGNETIC_CARBON_DEFAULTS.radius * 0.38,
+          amp: Math.min(0.65, 0.25 + speed * 6.5),
+        };
+        lastStampX = nx;
+        lastStampY = ny;
+      }
       wake();
     },
     wake,

@@ -74,24 +74,21 @@ export function HeroSection({
         <div className={styles.visualComposite}>
           <HeroPortrait
             frameClassName={styles.portraitFrame}
-            depthLayerClassName={styles.depthLayer}
             scrollLayerClassName={styles.scrollLayer}
             apertureClassName={styles.portraitAperture}
             imageClassName={styles.portraitImg}
           />
 
           <div className={styles.wordmarkSlot}>
-            <div className={styles.depthLayer} data-depth-layer="wordmark">
-              <div className={styles.scrollLayer} data-scroll-layer="wordmark">
-                <IdentityWordmark
-                  model={HERO_WORDMARK_HORIZONTAL}
-                  className={styles.wordmarkHorizontal}
-                />
-                <IdentityWordmark
-                  model={HERO_WORDMARK_FOLDED}
-                  className={styles.wordmarkFolded}
-                />
-              </div>
+            <div className={styles.scrollLayer} data-scroll-layer="wordmark">
+              <IdentityWordmark
+                model={HERO_WORDMARK_HORIZONTAL}
+                className={styles.wordmarkHorizontal}
+              />
+              <IdentityWordmark
+                model={HERO_WORDMARK_FOLDED}
+                className={styles.wordmarkFolded}
+              />
             </div>
           </div>
         </div>

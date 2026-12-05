@@ -181,7 +181,7 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
     }
   });
 
-  test("drives 2.5D pointer depth, magnetic CTA, and contextual VIEW pill with neutral reset", async ({
+  test("keeps portrait and wordmark stationary under pointer movement while magnetic CTA and VIEW pill respond", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -191,18 +191,19 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
       { timeout: 5000 }
     );
 
-    // Move pointer to right-bottom quadrant of hero
+    // Move pointer across hero -> portrait and wordmark must remain stationary
     await page.mouse.move(1200, 700, { steps: 6 });
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(450);
 
     const portraitTransform = await page
-      .locator('[data-depth-layer="portrait"]')
+      .locator('[data-scroll-layer="portrait"]')
       .evaluate((el) => getComputedStyle(el).transform);
     const wordmarkTransform = await page
-      .locator('[data-depth-layer="wordmark"]')
+      .locator('[data-scroll-layer="wordmark"]')
       .evaluate((el) => getComputedStyle(el).transform);
-    expect(portraitTransform).not.toBe("none");
-    expect(wordmarkTransform).not.toBe("none");
+    expect(portraitTransform).toBe("none");
+    expect(wordmarkTransform).toBe("none");
+    await expect(page.locator("[data-depth-layer]")).toHaveCount(0);
 
     // Hover Project Index row -> contextual VIEW pill becomes visible
     const firstRow = page.locator('[data-pointer-pill-label="VIEW"]').first();

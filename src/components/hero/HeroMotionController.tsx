@@ -479,7 +479,7 @@ export function HeroMotionController({
         }
       }
 
-      // Desktop-only fine-pointer interactive layer (2.5D depth, magnetic CTA, contextual pill)
+      // Desktop-only fine-pointer tactile layer (magnetic CTA + contextual pill; portrait/wordmark stay stationary)
       const isFinePointer =
         typeof window !== "undefined" &&
         window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -487,12 +487,6 @@ export function HeroMotionController({
       const cleanups: Array<() => void> = [];
 
       if (computedMode === "full" && isFinePointer) {
-        const portraitDepth = root.querySelector<HTMLElement>(
-          '[data-depth-layer="portrait"]'
-        );
-        const wordmarkDepth = root.querySelector<HTMLElement>(
-          '[data-depth-layer="wordmark"]'
-        );
         const magneticTarget = root.querySelector<HTMLElement>(
           '[data-magnetic-target="explore"]'
         );
@@ -502,49 +496,6 @@ export function HeroMotionController({
         const pillEl = root.querySelector<HTMLElement>(
           '[data-contextual-pill="true"]'
         );
-
-        const pX = portraitDepth
-          ? gsap.quickTo(portraitDepth, "x", {
-              duration: 0.55,
-              ease: "power3.out",
-            })
-          : null;
-        const pY = portraitDepth
-          ? gsap.quickTo(portraitDepth, "y", {
-              duration: 0.55,
-              ease: "power3.out",
-            })
-          : null;
-        const wX = wordmarkDepth
-          ? gsap.quickTo(wordmarkDepth, "x", {
-              duration: 0.55,
-              ease: "power3.out",
-            })
-          : null;
-
-        const onHeroMove = (event: PointerEvent) => {
-          if (timelineRef.current?.isActive()) return;
-          const rect = root.getBoundingClientRect();
-          if (rect.width <= 0 || rect.height <= 0) return;
-          const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-          const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-          pX?.(Math.max(-1, Math.min(1, nx)) * 8);
-          pY?.(Math.max(-1, Math.min(1, ny)) * 5);
-          wX?.(Math.max(-1, Math.min(1, nx)) * -4);
-        };
-
-        const onHeroLeave = () => {
-          pX?.(0);
-          pY?.(0);
-          wX?.(0);
-        };
-
-        root.addEventListener("pointermove", onHeroMove);
-        root.addEventListener("pointerleave", onHeroLeave);
-        cleanups.push(() => {
-          root.removeEventListener("pointermove", onHeroMove);
-          root.removeEventListener("pointerleave", onHeroLeave);
-        });
 
         // Magnetic Explore Work inner visual element (stationary <a> hit target)
         if (magneticTarget && magneticInner) {

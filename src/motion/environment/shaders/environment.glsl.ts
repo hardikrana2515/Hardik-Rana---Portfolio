@@ -21,11 +21,11 @@ void main() {
 export const ENVIRONMENT_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 
-uniform sampler2D uField;
+// Up to 6 analytical convex dome nodes: xy = normalized pos, z = sigma, w = amplitude [0..1]
+uniform vec4 uDomes[6];
+uniform vec2 uVelocity; // smoothed normalized pointer velocity
 uniform vec2 uResolution;
-uniform vec2 uTexelSize;
 uniform float uChapter; // 0.0 Hero -> 1.0 Nuvora -> 2.0 Talkyy -> 3.0 Wordloom
-uniform float uScrollY;
 
 in vec2 vUv;
 out vec4 outColor;
@@ -34,27 +34,6 @@ float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
-}
-
-vec3 sampleField(vec2 uv) {
-  return texture(uField, clamp(uv, 0.001, 0.999)).rgb * 2.0 - 1.0;
-}
-
-float chapterRelief(vec2 uv, float aspect, float chapter) {
-  float wHero = max(0.0, 1.0 - abs(chapter - 0.0));
-  float wNuv = max(0.0, 1.0 - abs(chapter - 1.0));
-  float wTalk = max(0.0, 1.0 - abs(chapter - 2.0));
-  float wWord = max(0.0, 1.0 - abs(chapter - 3.0));
-
-  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
-  float scrollOffset = uScrollY * 0.00032;
-
-  float hHero = sin((p.y + scrollOffset) * 20.0) * 0.14;
-  float hNuv = sin(p.x * 30.0) * 0.24 + cos((p.y + scrollOffset) * 16.0) * 0.14;
-  float hTalk = sin((p.x + p.y + scrollOffset) * 24.0) * 0.2 + sin((p.x - p.y) * 24.0) * 0.2;
-  float hWord = cos(p.x * 22.0) * 0.18 + sin((p.y + scrollOffset) * 34.0) * 0.12;
-
-  return wHero * hHero + wNuv * hNuv + wTalk * hTalk + wWord * hWord;
 }
 
 void main() {
@@ -66,51 +45,65 @@ void main() {
   vec3 colHeroBlack = vec3(0.0059, 0.0059, 0.0059); // ~#010101-#020202
   vec3 colNearBlack = vec3(0.0196, 0.0235, 0.0235); // #050606
   vec3 baseBg = mix(colNearBlack, colHeroBlack, heroBlend);
-  vec3 brass = vec3(0.7804, 0.6510, 0.4200);        // #C7A66B
 
-  // Smooth radial P06 protection so portrait & rim light stay untouched with zero rectangular mask
+  // Theme tokens: Carbon Surface (#272824), Brass (#C7A66B), Focus Brass (#D8BC87)
+  vec3 carbonSurface = vec3(0.1529, 0.1569, 0.1412);
+  vec3 brass = vec3(0.7804, 0.6510, 0.4200);
+  vec3 brassFocus = vec3(0.8471, 0.7373, 0.5294);
+
+  // Smooth radial P06 protection so portrait & rim light stay untouched
   vec2 p06Delta = (uv - vec2(0.5, 0.34)) * vec2(aspect, 1.0);
-  float p06Mask = smoothstep(0.20, 0.50, length(p06Delta));
+  float p06Mask = smoothstep(0.22, 0.54, length(p06Delta));
   float p06Protection = mix(1.0, p06Mask, heroBlend);
 
-  vec3 fCenter = sampleField(uv);
-  vec2 vel = fCenter.xy;
-  float hField = fCenter.z;
-  float energy = clamp(length(vel) * 1.4 + abs(hField) * 0.95, 0.0, 1.5);
+  // Exact per-pixel C-infinity analytical heightfield & gradient (zero 48x28 grid blur/quantization)
+  float hTotal = 0.0;
+  vec2 grad = vec2(0.0);
 
-  vec2 eps = uTexelSize * 1.25;
-  float hL = sampleField(uv - vec2(eps.x, 0.0)).z;
-  float hR = sampleField(uv + vec2(eps.x, 0.0)).z;
-  float hD = sampleField(uv - vec2(0.0, eps.y)).z;
-  float hU = sampleField(uv + vec2(0.0, eps.y)).z;
+  for (int i = 0; i < 6; i++) {
+    vec4 d = uDomes[i];
+    if (d.w <= 0.001) continue;
+    vec2 delta = (uv - d.xy) * vec2(aspect, 1.0);
+    float sigma = max(d.z, 0.02);
+    float inv2S2 = 1.0 / (2.0 * sigma * sigma);
+    float r2 = dot(delta, delta);
+    if (r2 > sigma * sigma * 11.0) continue;
 
-  float reliefC = chapterRelief(uv, aspect, uChapter);
-  float reliefR = chapterRelief(uv + vec2(0.003, 0.0), aspect, uChapter);
-  float reliefU = chapterRelief(uv + vec2(0.0, 0.003), aspect, uChapter);
+    float h = d.w * exp(-r2 * inv2S2);
+    hTotal += h;
+    // Exact analytical derivative dh/dx, dh/dy
+    grad += -h * delta / (sigma * sigma);
+  }
 
-  float dx = (hR - hL) * 2.8 + (reliefR - reliefC) * 0.14;
-  float dy = (hU - hD) * 2.8 + (reliefU - reliefC) * 0.14;
-  vec3 normal = normalize(vec3(-dx, -dy, 1.0));
+  // Clamp combined dome height cleanly so overlapping trail nodes merge into one smooth convex ridge
+  float hClamped = tanh(hTotal);
+  float gradScale = 1.0 / max(1.0, hTotal * hTotal + 1.0);
+  vec2 dH = grad * gradScale * 0.11;
 
-  vec3 lightDir = normalize(vec3(-0.32, -0.52, 0.78));
+  vec3 normal = normalize(vec3(-dH.x, -dH.y, 1.0));
+  vec3 lightDir = normalize(vec3(-0.45, -0.58, 0.68));
   vec3 viewDir = vec3(0.0, 0.0, 1.0);
   vec3 halfVec = normalize(lightDir + viewDir);
 
   float diff = max(dot(normal, lightDir), 0.0);
-  float specSharp = pow(max(dot(normal, halfVec), 0.0), 44.0);
+  float spec = pow(max(dot(normal, halfVec), 0.0), 42.0);
   float slope = length(normal.xy);
+  vec2 normXY = slope > 0.0001 ? normal.xy / slope : vec2(0.0);
+  float lightFacing = pow(max(dot(normXY, normalize(lightDir.xy)), 0.0), 2.0);
 
-  // Subtle machined micro-grain (zero brightening at rest)
-  float microGrain = (hash21(floor(uv * uResolution * 0.5)) - 0.5) * 0.006;
-  vec3 surface = baseBg + vec3(0.005, 0.005, 0.004) * (diff - 0.65) * p06Protection;
-  surface += microGrain * mix(0.15, 0.7, p06Protection);
+  // Clean convex Carbon dome body + crisp metallic Brass crescent on the light-facing curvature
+  float activeMask = smoothstep(0.015, 0.18, hClamped);
+  float microGrain = (hash21(floor(uv * uResolution * 0.5)) - 0.5) * 0.004;
 
-  // Refined metallic Brass (#C7A66B) specular along displaced ridges, settling cleanly to 0 at rest
-  float energyGate = smoothstep(0.015, 0.26, energy);
-  float ridgeHighlight = clamp(specSharp * 0.85 + smoothstep(0.05, 0.34, slope) * 0.52, 0.0, 1.0);
-  float brassAmount = ridgeHighlight * energyGate * 0.42 * p06Protection;
+  float domeShade = smoothstep(0.04, 0.45, hClamped) * (0.35 + 0.65 * diff) * activeMask;
+  vec3 surface = mix(baseBg, carbonSurface, domeShade * 0.42 * p06Protection);
+  surface += microGrain * mix(0.15, 0.6, p06Protection);
 
-  vec3 finalColor = mix(surface, brass, clamp(brassAmount, 0.0, 0.65));
+  float rimBand = lightFacing * smoothstep(0.05, 0.28, slope) * activeMask;
+  float brassMix = clamp((rimBand * 0.62 + spec * activeMask * 0.95) * p06Protection, 0.0, 0.82);
+  vec3 brassTone = mix(brass, brassFocus, clamp(spec * 1.4, 0.0, 1.0));
+
+  vec3 finalColor = mix(surface, brassTone, brassMix);
   outColor = vec4(finalColor, 1.0);
 }
 `;

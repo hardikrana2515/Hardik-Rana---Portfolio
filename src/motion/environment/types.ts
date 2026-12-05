@@ -17,7 +17,7 @@ export interface MagneticCarbonConfig {
 }
 
 export const MAGNETIC_CARBON_DEFAULTS: MagneticCarbonConfig = {
-  intensity: 1.05,
-  radius: 0.21,
-  recovery: 0.88,
+  intensity: 1.15,
+  radius: 0.155,
+  recovery: 0.78,
 };

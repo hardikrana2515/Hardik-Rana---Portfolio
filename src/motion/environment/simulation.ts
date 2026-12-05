@@ -59,34 +59,46 @@ export function applyPointerImpulse(
   if (intensity === 0) return;
 
   // Clamp extreme pointer velocity jumps
-  const cdx = Math.max(-0.1, Math.min(0.1, params.dx));
-  const cdy = Math.max(-0.1, Math.min(0.1, params.dy));
+  const cdx = Math.max(-0.08, Math.min(0.08, params.dx));
+  const cdy = Math.max(-0.08, Math.min(0.08, params.dy));
   const speed = Math.hypot(cdx, cdy);
+  const dirX = speed > 0.0005 ? cdx / speed : 0;
+  const dirY = speed > 0.0005 ? cdy / speed : 0;
+  const stretch = 1 + Math.min(0.45, speed * 9);
 
   const aspect = Math.max(0.5, params.aspect);
+  const maxReach = radius * stretch;
   const invRadius = 1 / radius;
 
   for (let r = 0; r < rows; r++) {
     const cy = (r + 0.5) / rows;
     const dyCell = cy - params.ny;
-    if (Math.abs(dyCell) > radius) continue;
+    if (Math.abs(dyCell) > maxReach) continue;
 
     for (let c = 0; c < cols; c++) {
       const cx = (c + 0.5) / cols;
       const dxCell = (cx - params.nx) * aspect;
-      const dist = Math.hypot(dxCell, dyCell);
+      if (Math.abs(dxCell) > maxReach) continue;
+
+      // Controlled directional elongation along pointer velocity vector
+      const proj = dxCell * dirX + dyCell * dirY;
+      const perpX = dxCell - proj * dirX;
+      const perpY = dyCell - proj * dirY;
+      const dist = Math.hypot(perpX, perpY, proj / stretch);
       if (dist >= radius) continue;
 
-      const u = 1 - dist * invRadius;
-      const falloff = u * u * (3 - 2 * u); // smoothstep C1 falloff
+      const rNorm = dist * invRadius;
+      // Compact rounded Gaussian convex profile (zero central hole, zero harsh ring)
+      const gaussian = Math.exp(-3.6 * rNorm * rNorm) * (1 - rNorm);
 
       const idx = (r * cols + c) * 3;
-      const bulge = (0.09 + speed * 4.6) * falloff * intensity;
-      field[idx] = clampSigned(field[idx] + cdx * 13 * falloff * intensity);
+      const bulge = (0.22 + speed * 6.2) * gaussian * intensity;
+      field[idx] = clampSigned(field[idx] + cdx * 13 * gaussian * intensity);
       field[idx + 1] = clampSigned(
-        field[idx + 1] + cdy * 13 * falloff * intensity
+        field[idx + 1] + cdy * 13 * gaussian * intensity
       );
-      field[idx + 2] = clampSigned(field[idx + 2] + bulge);
+      // Keep membrane bulge strictly positive [0, 1] for convex metallic form
+      field[idx + 2] = Math.max(0, Math.min(1, field[idx + 2] + bulge));
     }
   }
 }
