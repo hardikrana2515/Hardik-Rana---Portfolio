@@ -158,6 +158,7 @@ export function HeroMotionController({
         if (el) instanceEls.set(inst.instanceId, el);
       }
 
+      const headerEl = root.querySelector<HTMLElement>("header");
       const portraitImg = root.querySelector<HTMLElement>(
         '[data-hero-portrait-img="true"]'
       );
@@ -234,12 +235,19 @@ export function HeroMotionController({
           gsap.set(portraitImg, { opacity: 1, scale: 1, x: 0, y: 0 });
         }
         for (const el of [
+          ...(headerEl ? [headerEl] : []),
           ...editorialItems,
           ...actionItems,
           ...(indexHeading ? [indexHeading] : []),
           ...indexItems,
         ]) {
-          gsap.set(el, { opacity: 1, y: 0 });
+          gsap.set(el, {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            scale: 1,
+            clearProps: "clipPath",
+          });
         }
       };
 
@@ -295,10 +303,27 @@ export function HeroMotionController({
             y: isAdaptive ? 4 : 8,
           });
         }
-        gsap.set(editorialItems, { opacity: 0, y: isAdaptive ? 8 : 12 });
-        gsap.set(actionItems, { opacity: 0, y: isAdaptive ? 8 : 10 });
-        if (indexHeading) gsap.set(indexHeading, { opacity: 0, y: 8 });
-        gsap.set(indexItems, { opacity: 0, y: isAdaptive ? 8 : 10 });
+        if (headerEl) {
+          gsap.set(headerEl, { opacity: 0, y: isAdaptive ? -8 : -14 });
+        }
+        gsap.set(editorialItems, {
+          opacity: 0,
+          y: isAdaptive ? 12 : 22,
+          clipPath: "inset(0% 0% 100% 0%)",
+        });
+        gsap.set(actionItems, {
+          opacity: 0,
+          y: isAdaptive ? 10 : 18,
+          scale: isAdaptive ? 0.96 : 0.93,
+        });
+        if (indexHeading) {
+          gsap.set(indexHeading, { opacity: 0, y: 10 });
+        }
+        gsap.set(indexItems, {
+          opacity: 0,
+          x: isAdaptive ? 10 : 20,
+          clipPath: "inset(0% 100% 0% 0%)",
+        });
 
         const expansionProxy = { e: 0 };
 
@@ -368,16 +393,31 @@ export function HeroMotionController({
           );
         }
 
-        // 4. Staggered Editorial Typography, Actions & Mechanical Project Index
+        // 4. Staggered Editorial Typography, Header, Actions & Mechanical Project Index
+        if (headerEl) {
+          tl.to(
+            headerEl,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.42,
+              ease: "power3.out",
+            },
+            timing.supportTypeStart
+          );
+        }
+
         if (editorialItems.length > 0) {
           tl.to(
             editorialItems,
             {
               opacity: 1,
               y: 0,
-              duration: 0.36,
-              stagger: 0.055,
-              ease: "power2.out",
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 0.44,
+              stagger: 0.065,
+              ease: "power4.out",
+              clearProps: "clipPath",
             },
             timing.supportTypeStart
           );
@@ -389,9 +429,10 @@ export function HeroMotionController({
             {
               opacity: 1,
               y: 0,
-              duration: 0.32,
-              stagger: 0.05,
-              ease: "power2.out",
+              scale: 1,
+              duration: 0.38,
+              stagger: 0.07,
+              ease: isAdaptive ? "power3.out" : "back.out(1.3)",
             },
             timing.actionsStart
           );
@@ -403,10 +444,10 @@ export function HeroMotionController({
             {
               opacity: 1,
               y: 0,
-              duration: 0.28,
-              ease: "power2.out",
+              duration: 0.32,
+              ease: "power3.out",
             },
-            timing.supportTypeStart + 0.08
+            timing.supportTypeStart + 0.06
           );
         }
 
@@ -415,12 +456,14 @@ export function HeroMotionController({
             indexItems,
             {
               opacity: 1,
-              y: 0,
-              duration: 0.32,
-              stagger: 0.06,
-              ease: "power2.out",
+              x: 0,
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 0.42,
+              stagger: 0.075,
+              ease: "power3.out",
+              clearProps: "clipPath",
             },
-            timing.supportTypeStart + 0.14
+            timing.supportTypeStart + 0.12
           );
         }
 
@@ -444,13 +487,16 @@ export function HeroMotionController({
           '[data-scroll-layer="wordmark"]'
         );
         const isAdaptiveScroll = computedMode === "adaptive";
+        const indexAside = root.querySelector<HTMLElement>(
+          '[data-hero-index="true"]'
+        );
         if (portraitScroll || wordmarkScroll) {
           const descentTl = gsap.timeline({
             scrollTrigger: {
               trigger: root,
               start: "top top",
               end: "bottom top",
-              scrub: isAdaptiveScroll ? 0.15 : 0.25,
+              scrub: isAdaptiveScroll ? 0.2 : 0.35,
             },
           });
           if (portraitScroll) {
@@ -471,6 +517,17 @@ export function HeroMotionController({
               {
                 scale: isAdaptiveScroll ? 0.96 : 0.92,
                 y: isAdaptiveScroll ? -16 : -32,
+                ease: "none",
+              },
+              0
+            );
+          }
+          if (indexAside && !isAdaptiveScroll) {
+            descentTl.to(
+              indexAside,
+              {
+                y: -22,
+                opacity: 0.4,
                 ease: "none",
               },
               0

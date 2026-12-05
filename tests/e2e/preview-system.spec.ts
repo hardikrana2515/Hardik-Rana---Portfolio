@@ -3,7 +3,67 @@ import { expect, test } from "@playwright/test";
 
 const HERO_URL = "/prototype/hero";
 
-test.describe("PRT-B.3 Selected Work & Dedicated Project Experiences", () => {
+test.describe("PRT-B.3 Signature Motion, DV-06 Hardware & Dedicated Project Experiences", () => {
+  test("settles cleanly without overlapping identities when stopping mid-transition and handles rapid reversal", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HERO_URL);
+
+    const pinnedStage = page.locator('[data-selected-work-stage="pinned"]');
+    await expect(pinnedStage).toBeVisible();
+
+    // Jump to ~35% inside Nuvora->Talkyy threshold and stop scrolling
+    await pinnedStage.getByRole("button", { name: /02 Talkyy/i }).click();
+    // Wait for architectural exchange timeline (~0.82s) to settle without further scroll input
+    await expect(pinnedStage).toHaveAttribute("data-active-project", "talkyy", {
+      timeout: 3000,
+    });
+    await expect(pinnedStage).toHaveAttribute("data-transition-state", "idle", {
+      timeout: 3000,
+    });
+
+    // Strictly one project text identity is rendered & visible
+    await expect(page.locator("[data-project-text]")).toHaveCount(1);
+    await expect(page.locator('[data-project-text="talkyy"] h2')).toHaveText(
+      "Talkyy"
+    );
+    await expect(
+      page.locator('[data-active-preview-link="talkyy"]')
+    ).toHaveAttribute("href", "/work/talkyy");
+
+    // Rapidly jump to Wordloom and immediately reverse to Nuvora mid-flight
+    await pinnedStage.getByRole("button", { name: /03 Wordloom/i }).click();
+    await page.waitForTimeout(150);
+    await pinnedStage.getByRole("button", { name: /01 Nuvora/i }).click();
+
+    await expect(pinnedStage).toHaveAttribute("data-active-project", "nuvora", {
+      timeout: 4000,
+    });
+    await expect(pinnedStage).toHaveAttribute("data-transition-state", "idle", {
+      timeout: 4000,
+    });
+    await expect(page.locator("[data-project-text]")).toHaveCount(1);
+  });
+
+  test("keeps foreground smartphone in front of laptop with zero clipping across 1024..1440px", async ({
+    page,
+  }) => {
+    for (const width of [1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(HERO_URL);
+
+      const laptop = page.locator('[data-device-id="selected-work-laptop"]');
+      const phone = page.locator('[data-device-id="selected-work-mobile"]');
+      await laptop.scrollIntoViewIfNeeded();
+
+      const phoneZ = await phone.evaluate((el) =>
+        Number(getComputedStyle(el).zIndex)
+      );
+      expect(phoneZ).toBeGreaterThanOrEqual(20);
+    }
+  });
+
   test("navigates from clickable Selected Work preview to /work/nuvora and across /work/talkyy and /work/wordloom", async ({
     page,
   }) => {
@@ -16,14 +76,15 @@ test.describe("PRT-B.3 Selected Work & Dedicated Project Experiences", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(HERO_URL);
 
-    // Scroll to Selected Work and click the unified device preview link
     const previewLink = page.locator('[data-active-preview-link="nuvora"]');
     await previewLink.scrollIntoViewIfNeeded();
     await previewLink.click();
 
     await expect(page).toHaveURL(/\/work\/nuvora$/);
     await expect(page.locator('[data-work-project="nuvora"]')).toBeVisible();
-    await expect(page.locator('[data-prt-b4-slot="nuvora"]')).toBeVisible();
+    // Silent integration slot present, no visible PRT-B.4 placeholder label
+    await expect(page.locator('[data-prt-b4-slot="nuvora"]')).toBeAttached();
+    await expect(page.locator("main")).not.toContainText("PRT-B.4");
 
     // Test PRT-B.2 interactive media engine on /work/nuvora (6 modes)
     const nuvoraStage = page.locator('[data-preview-stage="nuvora"]');

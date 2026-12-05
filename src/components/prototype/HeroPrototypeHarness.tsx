@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChapterProgressRail } from "@/components/environment/ChapterProgressRail";
+import { useCallback, useEffect, useState } from "react";
 import { ReactiveEnvironment } from "@/components/environment/ReactiveEnvironment";
 import { SelectedWorkExhibition } from "@/components/exhibitions/SelectedWorkExhibition";
 import { HeroSection } from "@/components/hero/HeroSection";
@@ -21,18 +20,12 @@ export function HeroPrototypeHarness() {
   );
   const [activeChapter, setActiveChapter] = useState<ChapterKey>("hero");
   const [activeProject, setActiveProject] = useState<ExhibitionId>("nuvora");
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const scrollToProjectRef = useRef<((id: ExhibitionId) => void) | null>(null);
 
   const effectiveMode: MotionMode =
     motionState?.mode ?? (forcedMode === "auto" ? "full" : forcedMode);
 
   useEffect(() => {
     const updateScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? window.scrollY / max : 0;
-      setScrollProgress(Math.max(0, Math.min(1, ratio)));
-
       const workEl = document.getElementById("work");
       const readingLine = window.innerHeight * 0.35;
       if (workEl && workEl.getBoundingClientRect().top <= readingLine) {
@@ -50,16 +43,6 @@ export function HeroPrototypeHarness() {
       window.removeEventListener("resize", updateScroll);
     };
   }, [activeProject]);
-
-  const handleSelectChapter = useCallback((id: string) => {
-    if (id === "top") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    if (id === "nuvora" || id === "talkyy" || id === "wordloom") {
-      scrollToProjectRef.current?.(id);
-    }
-  }, []);
 
   const handleReplay = useCallback(() => {
     setScrubProgress(null);
@@ -88,12 +71,6 @@ export function HeroPrototypeHarness() {
     <div className={styles.pageWrap}>
       <ReactiveEnvironment mode={effectiveMode} />
 
-      <ChapterProgressRail
-        activeId={activeChapter === "hero" ? "top" : activeChapter}
-        scrollProgress={scrollProgress}
-        onSelectChapter={handleSelectChapter}
-      />
-
       <HeroSection
         forcedMode={forcedMode}
         replayTrigger={replayTrigger}
@@ -104,9 +81,6 @@ export function HeroPrototypeHarness() {
       <SelectedWorkExhibition
         mode={effectiveMode}
         onActiveProjectChange={setActiveProject}
-        registerScrollToProject={(fn) => {
-          scrollToProjectRef.current = fn;
-        }}
       />
 
       {/* Prototype inspection bar placed cleanly below the exhibitions */}

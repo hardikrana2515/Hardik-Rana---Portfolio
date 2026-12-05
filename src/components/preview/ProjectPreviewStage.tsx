@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -107,6 +108,12 @@ export function ProjectPreviewStage({
   config,
   mode,
 }: ProjectPreviewStageProps) {
+  const uniqueMaskPrefix = useId().replace(/:/g, "");
+  const primaryMaskId = `${uniqueMaskPrefix}-primary-mask`;
+  const secondaryMaskId = `${uniqueMaskPrefix}-secondary-mask`;
+  const svgPrimaryMaskRef = useRef<SVGMaskElement>(null);
+  const svgSecondaryMaskRef = useRef<SVGMaskElement>(null);
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [outgoingPrimary, setOutgoingPrimary] = useState<PreviewAsset | null>(
     null
@@ -273,9 +280,20 @@ export function ProjectPreviewStage({
     ].filter(Boolean) as HTMLDivElement[];
 
     if (targets.length > 0) {
+      const primaryMaskCells =
+        svgPrimaryMaskRef.current?.querySelectorAll("rect");
+      const secondaryMaskCells =
+        svgSecondaryMaskRef.current?.querySelectorAll("rect");
+
       const tl = gsap.timeline({
         onComplete: () => {
-          gsap.set(targets, { clearProps: "clipPath,transform,opacity" });
+          gsap.set(targets, { clearProps: "clipPath,transform,opacity,mask" });
+          if (primaryMaskCells) {
+            gsap.set(primaryMaskCells, { scaleX: 1, scaleY: 1 });
+          }
+          if (secondaryMaskCells) {
+            gsap.set(secondaryMaskCells, { scaleX: 1, scaleY: 1 });
+          }
           setOutgoingPrimary(null);
           setOutgoingSecondary(null);
           activeTimelineRef.current = null;
@@ -283,6 +301,52 @@ export function ProjectPreviewStage({
       });
 
       const moveOffset = mode === "adaptive" ? 0 : directionRef.current * 14;
+
+      if (primaryIncomingRef.current && primaryMaskCells?.length) {
+        primaryIncomingRef.current.style.mask = `url(#${primaryMaskId})`;
+        primaryIncomingRef.current.style.webkitMask = `url(#${primaryMaskId})`;
+        tl.fromTo(
+          primaryMaskCells,
+          config.personality === "wordloom"
+            ? {
+                scaleY: 0,
+                transformOrigin:
+                  directionRef.current === 1 ? "top center" : "bottom center",
+              }
+            : {
+                scaleX: 0,
+                transformOrigin:
+                  directionRef.current === 1 ? "left center" : "right center",
+              },
+          {
+            scaleX: 1,
+            scaleY: 1,
+            duration: animDuration * 0.88,
+            ease,
+            stagger: {
+              each: 0.015,
+              from: directionRef.current === 1 ? "start" : "end",
+            },
+          },
+          0
+        );
+      }
+
+      if (secondaryIncomingRef.current && secondaryMaskCells?.length) {
+        secondaryIncomingRef.current.style.mask = `url(#${secondaryMaskId})`;
+        secondaryIncomingRef.current.style.webkitMask = `url(#${secondaryMaskId})`;
+        tl.fromTo(
+          secondaryMaskCells,
+          { scaleY: 0, transformOrigin: "bottom center" },
+          {
+            scaleY: 1,
+            duration: animDuration * 0.85,
+            ease,
+            stagger: { each: 0.014, from: "start" },
+          },
+          0.04
+        );
+      }
 
       if (config.personality === "wordloom") {
         tl.fromTo(
@@ -295,7 +359,8 @@ export function ProjectPreviewStage({
             duration: animDuration,
             ease,
             stagger: 0.06,
-          }
+          },
+          0
         );
       } else {
         tl.fromTo(
@@ -308,13 +373,14 @@ export function ProjectPreviewStage({
             duration: animDuration,
             ease,
             stagger: 0.05,
-          }
+          },
+          0
         );
       }
 
       activeTimelineRef.current = tl;
     }
-  }, [activeIndex, config.personality, mode]);
+  }, [activeIndex, config.personality, mode, primaryMaskId, secondaryMaskId]);
 
   // Geometric convergence transition inside Talkyy Calling Switcher
   const switchCallMode = useCallback(
@@ -427,6 +493,57 @@ export function ProjectPreviewStage({
       data-preview-stage={config.projectId}
       data-active-scene={activeScene.id}
     >
+      <svg
+        width={0}
+        height={0}
+        style={{ position: "absolute", pointerEvents: "none" }}
+        aria-hidden="true"
+      >
+        <defs>
+          <mask
+            ref={svgPrimaryMaskRef}
+            id={primaryMaskId}
+            maskUnits="objectBoundingBox"
+            maskContentUnits="objectBoundingBox"
+          >
+            {Array.from({ length: 18 }, (_, i) => {
+              const col = i % 6;
+              const row = Math.floor(i / 6);
+              return (
+                <rect
+                  key={i}
+                  x={col / 6}
+                  y={row / 3}
+                  width={1 / 6 + 0.008}
+                  height={1 / 3 + 0.008}
+                  fill="#ffffff"
+                />
+              );
+            })}
+          </mask>
+          <mask
+            ref={svgSecondaryMaskRef}
+            id={secondaryMaskId}
+            maskUnits="objectBoundingBox"
+            maskContentUnits="objectBoundingBox"
+          >
+            {Array.from({ length: 12 }, (_, i) => {
+              const col = i % 4;
+              const row = Math.floor(i / 4);
+              return (
+                <rect
+                  key={i}
+                  x={col / 4}
+                  y={row / 3}
+                  width={1 / 4 + 0.008}
+                  height={1 / 3 + 0.008}
+                  fill="#ffffff"
+                />
+              );
+            })}
+          </mask>
+        </defs>
+      </svg>
       {/* Editorial Mode Navigation */}
       <div className={styles.navBar}>
         <div

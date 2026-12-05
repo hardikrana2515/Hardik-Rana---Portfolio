@@ -80,23 +80,21 @@
   background-color: #090a09;
 }
 
-/* ── DV-02: Precision Smartphone Frame ────────────────────────────────────── */
+/* ── DV-06: Precision Smartphone Frame ────────────────────────────────────── */
 .phoneShell {
   position: relative;
   width: 100%;
   border-radius: 26px;
-  padding: 7px;
+  padding: 2px;
   background: linear-gradient(
-    145deg,
-    #454840 0%,
-    #232521 28%,
-    #111211 65%,
-    #3b382f 100%
+    135deg,
+    rgba(230, 224, 212, 0.3) 0%,
+    rgba(199, 166, 107, 0.18) 20%,
+    #252723 48%,
+    #111211 78%,
+    #2e2f2b 100%
   );
-  box-shadow:
-    0 28px 50px -16px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(230, 224, 212, 0.14),
-    0 0 0 1px rgba(199, 166, 107, 0.18);
+  box-shadow: 0 26px 48px -16px rgba(0, 0, 0, 0.92);
 }
 
 /* Subtle machined hardware side keys */
@@ -104,26 +102,43 @@
 .phoneShell::after {
   content: "";
   position: absolute;
-  left: -2px;
   width: 2px;
-  border-radius: 2px 0 0 2px;
-  background-color: #454840;
+  background-color: #3a3c36;
 }
 
 .phoneShell::before {
+  left: -2px;
   top: 22%;
-  height: 28px;
+  height: 24px;
+  border-radius: 2px 0 0 2px;
 }
 
 .phoneShell::after {
-  top: 32%;
-  height: 40px;
+  right: -2px;
+  top: 28%;
+  height: 32px;
+  border-radius: 0 2px 2px 0;
+}
+
+.phoneBezel {
+  width: 100%;
+  border-radius: 24px;
+  padding: 5px;
+  background-color: #050506;
+}
+
+.phoneSpeakerSlit {
+  width: 22%;
+  height: 2px;
+  margin: 1px auto 4px;
+  border-radius: 99px;
+  background-color: #1c1d1b;
 }
 
 .phoneScreen {
   position: relative;
   width: 100%;
-  border-radius: 19px;
+  border-radius: 18px;
   overflow: hidden;
   background-color: #090a09;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);

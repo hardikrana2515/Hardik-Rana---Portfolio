@@ -253,11 +253,11 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
       { timeout: 5000 }
     );
 
-    // Single Magnetic Carbon WebGL2 canvas present; rejected comparison controls removed
+    // Single Magnetic Carbon WebGL2 canvas present; rejected comparison controls and scroll rail removed
     const canvas = page.locator('[data-reactive-environment="true"]');
     await expect(canvas).toBeVisible();
     await expect(page.locator('[data-env-controls="true"]')).toHaveCount(0);
-    await expect(page.locator('[data-chapter-rail="true"]')).toBeVisible();
+    await expect(page.locator('[data-chapter-rail="true"]')).toHaveCount(0);
 
     // Pointer movement across canvas does not intercept clicks or throw errors
     await page.mouse.move(320, 320);

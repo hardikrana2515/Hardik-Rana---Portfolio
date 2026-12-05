@@ -11,8 +11,8 @@ export interface CombinedDeviceShowcaseProps {
 }
 
 /**
- * Unified Laptop + Foreground Smartphone Overview Composition
- * Used on dedicated project pages and static/mobile exhibition cards.
+ * Unified DV-06 Laptop + Foreground Smartphone Overview Composition
+ * Shared 135deg studio lighting, restrained Carbon-Titanium rim, and grounded depth.
  */
 export function CombinedDeviceShowcase({
   desktopAsset,
@@ -30,25 +30,28 @@ export function CombinedDeviceShowcase({
         data-device-frame="mobile"
         data-device-id={`${devicePrefix}-mobile`}
       >
-        <div className={styles.phoneShell}>
-          <div
-            className={styles.phoneScreen}
-            style={{
-              aspectRatio: `${mobileAsset.width} / ${mobileAsset.height}`,
-            }}
-          >
-            <img
-              src={mobileAsset.src}
-              alt={mobileAsset.alt}
-              width={mobileAsset.width}
-              height={mobileAsset.height}
-              loading={
-                mobileAsset.loadingPriority === "eager" ? "eager" : "lazy"
-              }
-              decoding="async"
-              className={styles.phoneImg}
-              draggable={false}
-            />
+        <div className={styles.phoneOuterRail}>
+          <div className={styles.phoneInnerBezel}>
+            <div className={styles.phoneSpeakerSlit} aria-hidden="true" />
+            <div
+              className={styles.phoneScreen}
+              style={{
+                aspectRatio: `${mobileAsset.width} / ${mobileAsset.height}`,
+              }}
+            >
+              <img
+                src={mobileAsset.src}
+                alt={mobileAsset.alt}
+                width={mobileAsset.width}
+                height={mobileAsset.height}
+                loading={
+                  mobileAsset.loadingPriority === "eager" ? "eager" : "lazy"
+                }
+                decoding="async"
+                className={styles.phoneImg}
+                draggable={false}
+              />
+            </div>
           </div>
         </div>
       </div>

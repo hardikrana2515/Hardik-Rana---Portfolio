@@ -26,8 +26,6 @@ interface HeroSectionProps {
   onMotionStateChange?: (report: HeroMotionStateReport) => void;
 }
 
-const PREPAINT_INTRO_GUARD = `(function(){try{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(window.location.hash&&window.location.hash.length>1)return;if(window.sessionStorage.getItem("hr-portfolio-hero-intro-seen")==="1")return;document.documentElement.setAttribute("data-hero-intro-pending","true");}catch(e){}})();`;
-
 /**
  * Complete Industrial Cinema Hero (PRT-A).
  * Uses independent nested layers for entrance, 2.5D pointer depth, and future MOT-03 scroll.
@@ -47,7 +45,6 @@ export function HeroSection({
       className={styles.heroRoot}
       aria-label="Hardik Rana — Full-Stack Developer"
     >
-      <script dangerouslySetInnerHTML={{ __html: PREPAINT_INTRO_GUARD }} />
       <HeroMotionController
         scopeRef={scopeRef}
         forcedMode={forcedMode}

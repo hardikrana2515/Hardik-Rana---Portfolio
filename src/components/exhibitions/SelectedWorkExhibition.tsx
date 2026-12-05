@@ -1,9 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { LaptopFrame } from "@/components/preview/LaptopFrame";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { CombinedDeviceShowcase } from "@/components/preview/CombinedDeviceShowcase";
+import { LaptopFrame } from "@/components/preview/LaptopFrame";
 import type { ExhibitionId } from "@/lib/exhibitions";
 import { getPreviewAsset } from "@/lib/preview-media";
 import { WORK_PROJECTS, WORK_PROJECTS_ORDER } from "@/lib/work-projects";
@@ -22,28 +29,103 @@ interface SelectedWorkExhibitionProps {
 }
 
 const HOLD_PROGRESS_TARGETS: Record<ExhibitionId, number> = {
-  nuvora: 0.12,
+  nuvora: 0.14,
   talkyy: 0.5,
-  wordloom: 0.88,
+  wordloom: 0.86,
 };
+
+// Pixel grid dimensions matching pixel-transition.webflow.io aesthetic
+const LAPTOP_COLS = 12;
+const LAPTOP_ROWS = 6;
+const PHONE_COLS = 5;
+const PHONE_ROWS = 9;
+
+function buildPixelCells(cols: number, rows: number) {
+  return Array.from({ length: cols * rows }, (_, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    return {
+      id: idx,
+      x: col / cols,
+      y: row / rows,
+      w: 1 / cols + 0.008,
+      h: 1 / rows + 0.008,
+    };
+  });
+}
+
+const LAPTOP_PIXELS = buildPixelCells(LAPTOP_COLS, LAPTOP_ROWS);
+const PHONE_PIXELS = buildPixelCells(PHONE_COLS, PHONE_ROWS);
+
+function resolveNextIndexWithHysteresis(
+  progress: number,
+  currentIndex: number
+): number {
+  if (currentIndex === 0) {
+    if (progress >= 0.67) return 2;
+    if (progress >= 0.33) return 1;
+    return 0;
+  }
+  if (currentIndex === 1) {
+    if (progress >= 0.67) return 2;
+    if (progress <= 0.27) return 0;
+    return 1;
+  }
+  if (progress <= 0.27) return 0;
+  if (progress <= 0.61) return 1;
+  return 2;
+}
 
 export function SelectedWorkExhibition({
   mode,
   onActiveProjectChange,
   registerScrollToProject,
 }: SelectedWorkExhibitionProps) {
+  const uid = useId().replace(/:/g, "");
+  const laptopMaskId = `${uid}-laptop-pixel-mask`;
+  const phoneMaskId = `${uid}-phone-pixel-mask`;
+
   const sectionRef = useRef<HTMLElement>(null);
   const pinnedStageRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  const infoCardRef = useRef<HTMLDivElement>(null);
+  const deviceStageRef = useRef<HTMLDivElement>(null);
+  const laptopIncomingRef = useRef<HTMLDivElement>(null);
+  const phoneIncomingRef = useRef<HTMLDivElement>(null);
+  const laptopMaskRef = useRef<SVGMaskElement>(null);
+  const phoneMaskRef = useRef<SVGMaskElement>(null);
+
+  const [committedIndex, setCommittedIndex] = useState(0);
+  const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null);
+  const [transitionState, setTransitionState] = useState<
+    "idle" | "transitioning"
+  >("idle");
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
 
-  const activeId = WORK_PROJECTS_ORDER[activeIndex] ?? "nuvora";
-  const activeProject = WORK_PROJECTS[activeId];
+  const committedIndexRef = useRef(0);
+  const requestedIndexRef = useRef(0);
+  const directionRef = useRef<1 | -1>(1);
+  const isTransitioningRef = useRef(false);
+  const activeExchangeTlRef = useRef<gsap.core.Timeline | null>(null);
+  const runExchangeRef = useRef<(idx: number) => void>(() => {});
 
-  // Track >= 1024px so pinning only runs on desktop without reduced motion
+  const activeId = WORK_PROJECTS_ORDER[committedIndex] ?? "nuvora";
+  const activeProject = WORK_PROJECTS[activeId];
+  const activeLaptopAsset = getPreviewAsset(activeProject.laptopAssetId);
+  const activePhoneAsset = getPreviewAsset(activeProject.mobileAssetId);
+
+  const outgoingProject =
+    outgoingIndex !== null
+      ? WORK_PROJECTS[WORK_PROJECTS_ORDER[outgoingIndex] ?? "nuvora"]
+      : null;
+  const outgoingLaptopAsset = outgoingProject
+    ? getPreviewAsset(outgoingProject.laptopAssetId)
+    : null;
+  const outgoingPhoneAsset = outgoingProject
+    ? getPreviewAsset(outgoingProject.mobileAssetId)
+    : null;
+
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
     const update = () => setIsDesktopViewport(mq.matches);
@@ -58,11 +140,157 @@ export function SelectedWorkExhibition({
     onActiveProjectChange?.(activeId);
   }, [activeId, onActiveProjectChange]);
 
+  // Pre-decode all 3 overview pairs lightly when Selected Work mounts
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    for (const id of WORK_PROJECTS_ORDER) {
+      const p = WORK_PROJECTS[id];
+      const l = getPreviewAsset(p.laptopAssetId);
+      const m = getPreviewAsset(p.mobileAssetId);
+      const img1 = new Image();
+      img1.src = l.src;
+      const img2 = new Image();
+      img2.src = m.src;
+    }
+  }, []);
+
+  const startProjectTransition = useCallback((targetIdx: number) => {
+    if (targetIdx === committedIndexRef.current) return;
+
+    requestedIndexRef.current = targetIdx;
+    if (isTransitioningRef.current) {
+      return;
+    }
+
+    const prevIdx = committedIndexRef.current;
+    directionRef.current = targetIdx > prevIdx ? 1 : -1;
+    isTransitioningRef.current = true;
+    setTransitionState("transitioning");
+    setOutgoingIndex(prevIdx);
+    committedIndexRef.current = targetIdx;
+    setCommittedIndex(targetIdx);
+  }, []);
+
+  useEffect(() => {
+    runExchangeRef.current = startProjectTransition;
+  }, [startProjectTransition]);
+
+  // Pixelated Grid Transition (pixel-transition.webflow.io style) over Outgoing Screen — ZERO Black Screen
+  useLayoutEffect(() => {
+    if (outgoingIndex === null || !usePinnedDesktop) return;
+
+    const infoEl = infoCardRef.current;
+    const stageEl = deviceStageRef.current;
+    const laptopIn = laptopIncomingRef.current;
+    const phoneIn = phoneIncomingRef.current;
+    const laptopPixels = laptopMaskRef.current?.querySelectorAll("rect");
+    const phonePixels = phoneMaskRef.current?.querySelectorAll("rect");
+
+    if (
+      !infoEl ||
+      !stageEl ||
+      !laptopIn ||
+      !phoneIn ||
+      !laptopPixels?.length ||
+      !phonePixels?.length
+    ) {
+      isTransitioningRef.current = false;
+      setOutgoingIndex(null);
+      setTransitionState("idle");
+      return;
+    }
+
+    activeExchangeTlRef.current?.kill();
+
+    const dir = directionRef.current;
+    const dur = mode === "adaptive" ? 0.5 : 0.72;
+
+    laptopIn.style.mask = `url(#${laptopMaskId})`;
+    laptopIn.style.webkitMask = `url(#${laptopMaskId})`;
+    phoneIn.style.mask = `url(#${phoneMaskId})`;
+    phoneIn.style.webkitMask = `url(#${phoneMaskId})`;
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set([infoEl, stageEl, laptopIn, phoneIn], {
+          clearProps: "clipPath,transform,opacity,mask,webkitMask",
+        });
+        gsap.set([laptopPixels, phonePixels], { opacity: 1, scale: 1 });
+        isTransitioningRef.current = false;
+        activeExchangeTlRef.current = null;
+        setOutgoingIndex(null);
+
+        if (requestedIndexRef.current !== committedIndexRef.current) {
+          runExchangeRef.current(requestedIndexRef.current);
+        } else {
+          setTransitionState("idle");
+        }
+      },
+    });
+
+    activeExchangeTlRef.current = tl;
+
+    // 1. Incoming laptop & phone pixels pop in with organic staggered grid (outgoing stays visible underneath!)
+    tl.fromTo(
+      laptopPixels,
+      { opacity: 0, scale: 0.65, transformOrigin: "center center" },
+      {
+        opacity: 1,
+        scale: 1,
+        duration: 0.16,
+        ease: "power2.out",
+        stagger: {
+          amount: dur * 0.65,
+          grid: [LAPTOP_ROWS, LAPTOP_COLS],
+          from: dir === 1 ? "random" : "edges",
+        },
+      },
+      0
+    )
+      .fromTo(
+        phonePixels,
+        { opacity: 0, scale: 0.65, transformOrigin: "center center" },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.16,
+          ease: "power2.out",
+          stagger: {
+            amount: dur * 0.62,
+            grid: [PHONE_ROWS, PHONE_COLS],
+            from: dir === 1 ? "random" : "edges",
+          },
+        },
+        0.04
+      )
+      // 2. Subtle weighted studio scale pulse on device stage
+      .fromTo(
+        stageEl,
+        { scale: 0.985, y: 4 },
+        { scale: 1, y: 0, duration: dur, ease: "power3.out" },
+        0
+      )
+      // 3. Crisp editorial typography entrance for the committed project
+      .fromTo(
+        infoEl,
+        { y: dir * 22, opacity: 0 },
+        { y: 0, opacity: 1, duration: dur * 0.68, ease: "power3.out" },
+        0.06
+      );
+  }, [
+    committedIndex,
+    laptopMaskId,
+    mode,
+    outgoingIndex,
+    phoneMaskId,
+    usePinnedDesktop,
+  ]);
+
   const scrollToProject = useCallback(
     (projectId: ExhibitionId) => {
       const st = scrollTriggerRef.current;
       if (usePinnedDesktop && st) {
-        const targetProgress = HOLD_PROGRESS_TARGETS[projectId] ?? 0.12;
+        const targetProgress = HOLD_PROGRESS_TARGETS[projectId] ?? 0.14;
         const targetY = st.start + (st.end - st.start) * targetProgress;
         window.scrollTo({ top: targetY, behavior: "smooth" });
         return;
@@ -80,7 +308,6 @@ export function SelectedWorkExhibition({
     registerScrollToProject?.(scrollToProject);
   }, [registerScrollToProject, scrollToProject]);
 
-  // Restore last viewed project if returning from /work/<slug>
   useEffect(() => {
     if (typeof window === "undefined") return;
     const hash = window.location.hash.replace("#", "") as ExhibitionId;
@@ -90,7 +317,92 @@ export function SelectedWorkExhibition({
     }
   }, [scrollToProject]);
 
-  // Master Pinned ScrollTrigger Choreography (Desktop Full/Adaptive)
+  // 1. Pro GSAP Cinematic Section Entrance Choreography
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || !usePinnedDesktop) return;
+
+    ensureScrollTriggerRegistered();
+
+    const ctx = gsap.context(() => {
+      const topBar = section.querySelector(
+        '[data-exhibition-entrance="topbar"]'
+      );
+      const rule = section.querySelector('[data-exhibition-entrance="rule"]');
+      const metaItems = section.querySelectorAll(
+        '[data-exhibition-entrance="meta"] [data-entrance-stagger="true"]'
+      );
+      const laptopEl = section.querySelector(
+        '[data-exhibition-entrance="laptop"]'
+      );
+      const phoneEl = section.querySelector(
+        '[data-exhibition-entrance="phone"]'
+      );
+
+      const entranceTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top 78%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      if (rule) {
+        entranceTl.fromTo(
+          rule,
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.5, ease: "power3.inOut" },
+          0
+        );
+      }
+
+      if (topBar) {
+        entranceTl.fromTo(
+          topBar,
+          { y: -14, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.55, ease: "power3.out" },
+          0.05
+        );
+      }
+
+      if (laptopEl) {
+        entranceTl.fromTo(
+          laptopEl,
+          { y: 54, scale: 0.93, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.82, ease: "power4.out" },
+          0.08
+        );
+      }
+
+      if (phoneEl) {
+        entranceTl.fromTo(
+          phoneEl,
+          { y: 72, scale: 0.9, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power4.out" },
+          0.18
+        );
+      }
+
+      if (metaItems.length > 0) {
+        entranceTl.fromTo(
+          metaItems,
+          { y: 26, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.62,
+            stagger: 0.07,
+            ease: "power3.out",
+          },
+          0.16
+        );
+      }
+    }, section);
+
+    return () => ctx.revert();
+  }, [usePinnedDesktop]);
+
+  // 2. Pinned Stage + Hysteresis Threshold Detection
   useEffect(() => {
     const stage = pinnedStageRef.current;
     if (!usePinnedDesktop || !stage) {
@@ -100,135 +412,34 @@ export function SelectedWorkExhibition({
 
     ensureScrollTriggerRegistered();
 
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: stage,
-          start: "top 6%",
-          end: "+=240%",
-          pin: true,
-          scrub: mode === "adaptive" ? 0.2 : 0.35,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            const nextIdx = p < 0.31 ? 0 : p < 0.69 ? 1 : 2;
-            setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx));
-            if (progressBarRef.current) {
-              progressBarRef.current.style.transform = `scaleX(${Math.max(
-                0.04,
-                p
-              )})`;
-            }
-          },
-        },
-      });
-
-      scrollTriggerRef.current = tl.scrollTrigger ?? null;
-
-      // Project layers
-      const textNuvora = stage.querySelector('[data-project-text="nuvora"]');
-      const textTalkyy = stage.querySelector('[data-project-text="talkyy"]');
-      const textWordloom = stage.querySelector(
-        '[data-project-text="wordloom"]'
-      );
-
-      const laptopTalkyy = stage.querySelector('[data-laptop-layer="talkyy"]');
-      const laptopWordloom = stage.querySelector(
-        '[data-laptop-layer="wordloom"]'
-      );
-
-      const phoneTalkyy = stage.querySelector('[data-phone-layer="talkyy"]');
-      const phoneWordloom = stage.querySelector(
-        '[data-phone-layer="wordloom"]'
-      );
-
-      const deviceStage = stage.querySelector('[data-device-stage="true"]');
-
-      // Initial states
-      gsap.set([textTalkyy, textWordloom], {
-        opacity: 0,
-        y: 28,
-      });
-      gsap.set([laptopTalkyy, laptopWordloom, phoneTalkyy, phoneWordloom], {
-        clipPath: "polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%)",
-      });
-
-      // 0.00 -> 0.24: Nuvora hold
-      tl.to({}, { duration: 0.24 });
-
-      // 0.24 -> 0.38: Nuvora -> Talkyy transition
-      tl.to(
-        textNuvora,
-        { opacity: 0, y: -24, duration: 0.1, ease: "power2.in" },
-        0.24
-      )
-        .to(
-          textTalkyy,
-          { opacity: 1, y: 0, duration: 0.12, ease: "power3.out" },
-          0.27
-        )
-        .to(
-          [laptopTalkyy, phoneTalkyy],
-          {
-            clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-            duration: 0.14,
-            ease: "power3.inOut",
-            stagger: 0.02,
-          },
-          0.24
+    const st = ScrollTrigger.create({
+      trigger: stage,
+      start: "top 5%",
+      end: "+=200%",
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const nextIdx = resolveNextIndexWithHysteresis(
+          self.progress,
+          requestedIndexRef.current
         );
+        if (nextIdx !== requestedIndexRef.current) {
+          startProjectTransition(nextIdx);
+        }
+      },
+    });
 
-      if (deviceStage) {
-        tl.to(
-          deviceStage,
-          { y: -4, duration: 0.07, ease: "sine.inOut" },
-          0.24
-        ).to(deviceStage, { y: 0, duration: 0.07, ease: "sine.out" }, 0.31);
-      }
-
-      // 0.38 -> 0.62: Talkyy hold
-      tl.to({}, { duration: 0.24 }, 0.38);
-
-      // 0.62 -> 0.76: Talkyy -> Wordloom transition
-      tl.to(
-        textTalkyy,
-        { opacity: 0, y: -24, duration: 0.1, ease: "power2.in" },
-        0.62
-      )
-        .to(
-          textWordloom,
-          { opacity: 1, y: 0, duration: 0.12, ease: "power3.out" },
-          0.65
-        )
-        .to(
-          [laptopWordloom, phoneWordloom],
-          {
-            clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-            duration: 0.14,
-            ease: "power2.inOut",
-            stagger: 0.02,
-          },
-          0.62
-        );
-
-      if (deviceStage) {
-        tl.to(
-          deviceStage,
-          { y: -4, duration: 0.07, ease: "sine.inOut" },
-          0.62
-        ).to(deviceStage, { y: 0, duration: 0.07, ease: "sine.out" }, 0.69);
-      }
-
-      // 0.76 -> 1.00: Wordloom hold before natural unpin
-      tl.to({}, { duration: 0.24 }, 0.76);
-    }, stage);
+    scrollTriggerRef.current = st;
 
     return () => {
+      activeExchangeTlRef.current?.kill();
+      activeExchangeTlRef.current = null;
+      isTransitioningRef.current = false;
       scrollTriggerRef.current = null;
-      ctx.revert();
+      st.kill();
     };
-  }, [mode, usePinnedDesktop]);
+  }, [startProjectTransition, usePinnedDesktop]);
 
   return (
     <section
@@ -238,16 +449,66 @@ export function SelectedWorkExhibition({
       aria-label="Selected Work Exhibition"
       data-exhibitions-root="true"
     >
+      {/* Unique SVG Pixel Grid Masks for Scroll-Driven Project Transitions */}
+      <svg
+        width={0}
+        height={0}
+        style={{ position: "absolute", pointerEvents: "none" }}
+        aria-hidden="true"
+      >
+        <defs>
+          <mask
+            ref={laptopMaskRef}
+            id={laptopMaskId}
+            maskUnits="objectBoundingBox"
+            maskContentUnits="objectBoundingBox"
+          >
+            {LAPTOP_PIXELS.map((p) => (
+              <rect
+                key={p.id}
+                x={p.x}
+                y={p.y}
+                width={p.w}
+                height={p.h}
+                fill="#ffffff"
+              />
+            ))}
+          </mask>
+          <mask
+            ref={phoneMaskRef}
+            id={phoneMaskId}
+            maskUnits="objectBoundingBox"
+            maskContentUnits="objectBoundingBox"
+          >
+            {PHONE_PIXELS.map((p) => (
+              <rect
+                key={p.id}
+                x={p.x}
+                y={p.y}
+                width={p.w}
+                height={p.h}
+                fill="#ffffff"
+              />
+            ))}
+          </mask>
+        </defs>
+      </svg>
+
       {usePinnedDesktop ? (
         <div
           ref={pinnedStageRef}
           className={styles.pinnedStage}
           data-selected-work-stage="pinned"
           data-active-project={activeProject.id}
+          data-transition-state={transitionState}
         >
-          <div className={styles.topBar}>
+          <div className={styles.topBar} data-exhibition-entrance="topbar">
             <div className={styles.sectionEyebrow}>
-              <span className={styles.eyebrowRule} aria-hidden="true" />
+              <span
+                className={styles.eyebrowRule}
+                data-exhibition-entrance="rule"
+                aria-hidden="true"
+              />
               <span>Selected Work · {activeProject.number} / 03</span>
             </div>
 
@@ -258,7 +519,7 @@ export function SelectedWorkExhibition({
             >
               {WORK_PROJECTS_ORDER.map((id, idx) => {
                 const item = WORK_PROJECTS[id];
-                const isSelected = idx === activeIndex;
+                const isSelected = idx === committedIndex;
                 return (
                   <button
                     key={id}
@@ -276,67 +537,61 @@ export function SelectedWorkExhibition({
             </div>
           </div>
 
-          <div className={styles.progressTrack} aria-hidden="true">
-            <div ref={progressBarRef} className={styles.progressFill} />
-          </div>
-
           <div className={styles.exhibitionGrid}>
-            {/* Left Editorial Metadata Column */}
-            <div className={styles.infoColumn}>
-              {WORK_PROJECTS_ORDER.map((id, idx) => {
-                const proj = WORK_PROJECTS[id];
-                const isActive = idx === activeIndex;
-                return (
-                  <div
-                    key={id}
-                    data-project-text={id}
-                    aria-hidden={!isActive}
-                    className={
-                      isActive ? styles.infoLayerActive : styles.infoLayer
-                    }
+            <div className={styles.infoColumn} data-exhibition-entrance="meta">
+              <div
+                ref={infoCardRef}
+                className={styles.infoCard}
+                data-project-text={activeProject.id}
+              >
+                <div className={styles.metaHeader} data-entrance-stagger="true">
+                  <img
+                    src={activeProject.brandIconSrc}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className={styles.brandMark}
+                  />
+                  <span className={styles.projectNum}>
+                    {activeProject.number}
+                  </span>
+                  <span className={styles.projectCategory}>
+                    {activeProject.category}
+                  </span>
+                </div>
+
+                <h2
+                  className={styles.projectTitle}
+                  data-entrance-stagger="true"
+                >
+                  {activeProject.title}
+                </h2>
+                <p className={styles.projectRole} data-entrance-stagger="true">
+                  {activeProject.role}
+                </p>
+                <p className={styles.projectDesc} data-entrance-stagger="true">
+                  {activeProject.conciseSummary}
+                </p>
+
+                <div className={styles.actionsRow} data-entrance-stagger="true">
+                  <Link
+                    href={`/work/${activeProject.id}`}
+                    className={styles.primaryLink}
                   >
-                    <div className={styles.metaHeader}>
-                      <img
-                        src={proj.brandIconSrc}
-                        alt=""
-                        width={24}
-                        height={24}
-                        className={styles.brandMark}
-                      />
-                      <span className={styles.projectNum}>{proj.number}</span>
-                      <span className={styles.projectCategory}>
-                        {proj.category}
-                      </span>
-                    </div>
-
-                    <h2 className={styles.projectTitle}>{proj.title}</h2>
-                    <p className={styles.projectRole}>{proj.role}</p>
-                    <p className={styles.projectDesc}>{proj.conciseSummary}</p>
-
-                    <div className={styles.actionsRow}>
-                      <Link
-                        href={`/work/${proj.id}`}
-                        className={styles.primaryLink}
-                        tabIndex={isActive ? 0 : -1}
-                      >
-                        View Project →
-                      </Link>
-                      <a
-                        href={proj.liveUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={styles.secondaryLink}
-                        tabIndex={isActive ? 0 : -1}
-                      >
-                        Visit Site ↗
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
+                    View Project →
+                  </Link>
+                  <a
+                    href={activeProject.liveUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={styles.secondaryLink}
+                  >
+                    Visit Site ↗
+                  </a>
+                </div>
+              </div>
             </div>
 
-            {/* Right Dominant Unified Laptop + Smartphone Clickable Stage */}
             <Link
               href={`/work/${activeProject.id}`}
               className={styles.previewLink}
@@ -344,35 +599,50 @@ export function SelectedWorkExhibition({
               data-pointer-pill-label="VIEW PROJECT"
               data-active-preview-link={activeProject.id}
             >
-              <div className={styles.deviceStage} data-device-stage="true">
-                <div className={styles.laptopWrap}>
+              <div
+                ref={deviceStageRef}
+                className={styles.deviceStage}
+                data-device-stage="true"
+              >
+                <div
+                  className={styles.laptopWrap}
+                  data-exhibition-entrance="laptop"
+                >
                   <LaptopFrame
                     aspectRatio="1916 / 968"
                     deviceId="selected-work-laptop"
                   >
-                    {WORK_PROJECTS_ORDER.map((id, idx) => {
-                      const proj = WORK_PROJECTS[id];
-                      const asset = getPreviewAsset(proj.laptopAssetId);
-                      return (
+                    <div className={styles.screenSlot}>
+                      {outgoingLaptopAsset ? (
                         <div
-                          key={id}
-                          className={styles.screenLayer}
-                          data-laptop-layer={id}
-                          style={{ zIndex: idx + 1 }}
+                          className={styles.screenOutgoing}
+                          aria-hidden="true"
                         >
                           <img
-                            src={asset.src}
-                            alt={idx === activeIndex ? asset.alt : ""}
-                            width={asset.width}
-                            height={asset.height}
-                            loading={idx === 0 ? "eager" : "lazy"}
-                            decoding="async"
+                            src={outgoingLaptopAsset.src}
+                            alt=""
+                            width={outgoingLaptopAsset.width}
+                            height={outgoingLaptopAsset.height}
                             className={styles.screenImg}
                             draggable={false}
                           />
                         </div>
-                      );
-                    })}
+                      ) : null}
+
+                      <div
+                        ref={laptopIncomingRef}
+                        className={styles.screenIncoming}
+                      >
+                        <img
+                          src={activeLaptopAsset.src}
+                          alt={activeLaptopAsset.alt}
+                          width={activeLaptopAsset.width}
+                          height={activeLaptopAsset.height}
+                          className={styles.screenImg}
+                          draggable={false}
+                        />
+                      </div>
+                    </div>
                   </LaptopFrame>
                 </div>
 
@@ -380,32 +650,45 @@ export function SelectedWorkExhibition({
                   className={styles.phoneWrap}
                   data-device-frame="mobile"
                   data-device-id="selected-work-mobile"
+                  data-exhibition-entrance="phone"
                 >
-                  <div className={styles.phoneShell}>
-                    <div className={styles.phoneViewport}>
-                      {WORK_PROJECTS_ORDER.map((id, idx) => {
-                        const proj = WORK_PROJECTS[id];
-                        const asset = getPreviewAsset(proj.mobileAssetId);
-                        return (
+                  <div className={styles.phoneOuterRail}>
+                    <div className={styles.phoneInnerBezel}>
+                      <div
+                        className={styles.phoneSpeakerSlit}
+                        aria-hidden="true"
+                      />
+                      <div className={styles.phoneViewport}>
+                        {outgoingPhoneAsset ? (
                           <div
-                            key={id}
-                            className={styles.screenLayer}
-                            data-phone-layer={id}
-                            style={{ zIndex: idx + 1 }}
+                            className={styles.screenOutgoing}
+                            aria-hidden="true"
                           >
                             <img
-                              src={asset.src}
-                              alt={idx === activeIndex ? asset.alt : ""}
-                              width={asset.width}
-                              height={asset.height}
-                              loading={idx === 0 ? "eager" : "lazy"}
-                              decoding="async"
+                              src={outgoingPhoneAsset.src}
+                              alt=""
+                              width={outgoingPhoneAsset.width}
+                              height={outgoingPhoneAsset.height}
                               className={styles.screenImg}
                               draggable={false}
                             />
                           </div>
-                        );
-                      })}
+                        ) : null}
+
+                        <div
+                          ref={phoneIncomingRef}
+                          className={styles.screenIncoming}
+                        >
+                          <img
+                            src={activePhoneAsset.src}
+                            alt={activePhoneAsset.alt}
+                            width={activePhoneAsset.width}
+                            height={activePhoneAsset.height}
+                            className={styles.screenImg}
+                            draggable={false}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -418,7 +701,6 @@ export function SelectedWorkExhibition({
           </div>
         </div>
       ) : (
-        /* Mobile (<1024px) & Reduced Motion Independent Stacked Exhibition */
         <div data-selected-work-stage="stacked">
           <div className={styles.stackedHeader}>
             <div className={styles.sectionEyebrow}>

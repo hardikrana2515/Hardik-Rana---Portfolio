@@ -12,6 +12,13 @@ html {
   color-scheme: dark;
   background-color: var(--color-canvas);
   color: var(--color-text);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {

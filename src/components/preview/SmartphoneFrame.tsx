@@ -37,61 +37,64 @@ export function SmartphoneFrame({
       data-device-id={deviceId}
     >
       <div className={styles.phoneShell}>
-        <div
-          className={styles.phoneScreen}
-          style={{ aspectRatio: `${asset.width} / ${asset.height}` }}
-        >
-          {outgoingAsset ? (
-            <div
-              ref={outgoingRef}
-              className={styles.mediaLayerOutgoing}
-              aria-hidden="true"
-            >
-              <img
-                src={outgoingAsset.src}
-                alt=""
-                width={outgoingAsset.width}
-                height={outgoingAsset.height}
-                className={styles.mediaImg}
-                draggable={false}
-              />
-            </div>
-          ) : null}
-
-          <div ref={incomingRef} className={styles.mediaLayerIncoming}>
-            {isBroken ? (
-              <div
-                className={styles.mediaFallback}
-                role="img"
-                aria-label={asset.alt}
-              >
-                <span>Preview unavailable</span>
-                <span>{asset.caption}</span>
-              </div>
-            ) : (
-              <img
-                src={asset.src}
-                alt={asset.alt}
-                width={asset.width}
-                height={asset.height}
-                loading={asset.loadingPriority === "eager" ? "eager" : "lazy"}
-                decoding="async"
-                className={styles.mediaImg}
-                draggable={false}
-                onError={() => setFailedSrc(asset.src)}
-              />
-            )}
-          </div>
-
-          <button
-            type="button"
-            className={styles.inspectBtn}
-            aria-label={`Inspect ${asset.caption} full size`}
-            onClick={(e) => onInspect(asset, e.currentTarget)}
+        <div className={styles.phoneBezel}>
+          <div className={styles.phoneSpeakerSlit} aria-hidden="true" />
+          <div
+            className={styles.phoneScreen}
+            style={{ aspectRatio: `${asset.width} / ${asset.height}` }}
           >
-            <span aria-hidden="true">⤢</span>
-            <span>Inspect</span>
-          </button>
+            {outgoingAsset ? (
+              <div
+                ref={outgoingRef}
+                className={styles.mediaLayerOutgoing}
+                aria-hidden="true"
+              >
+                <img
+                  src={outgoingAsset.src}
+                  alt=""
+                  width={outgoingAsset.width}
+                  height={outgoingAsset.height}
+                  className={styles.mediaImg}
+                  draggable={false}
+                />
+              </div>
+            ) : null}
+
+            <div ref={incomingRef} className={styles.mediaLayerIncoming}>
+              {isBroken ? (
+                <div
+                  className={styles.mediaFallback}
+                  role="img"
+                  aria-label={asset.alt}
+                >
+                  <span>Preview unavailable</span>
+                  <span>{asset.caption}</span>
+                </div>
+              ) : (
+                <img
+                  src={asset.src}
+                  alt={asset.alt}
+                  width={asset.width}
+                  height={asset.height}
+                  loading={asset.loadingPriority === "eager" ? "eager" : "lazy"}
+                  decoding="async"
+                  className={styles.mediaImg}
+                  draggable={false}
+                  onError={() => setFailedSrc(asset.src)}
+                />
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={styles.inspectBtn}
+              aria-label={`Inspect ${asset.caption} full size`}
+              onClick={(e) => onInspect(asset, e.currentTarget)}
+            >
+              <span aria-hidden="true">⤢</span>
+              <span>Inspect</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
