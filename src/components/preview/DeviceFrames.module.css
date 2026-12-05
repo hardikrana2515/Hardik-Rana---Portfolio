@@ -1,0 +1,357 @@
+/* Industrial Cinema Device Presentation Primitives (DV-01, DV-02, DV-04) */
+/* Zero glassmorphism; machined Carbon & Brass enclosures with exact screenshot fitting */
+
+.deviceSlot {
+  position: relative;
+  min-width: 0;
+  transform-style: preserve-3d;
+}
+
+/* ── DV-01: Precision Desktop / Browser Frame ─────────────────────────────── */
+.browserShell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(165deg, #272824 0%, #141514 42%, #0c0d0c 100%);
+  padding: 1px;
+  box-shadow:
+    0 24px 48px -18px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(199, 166, 107, 0.14);
+}
+
+.browserInner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-radius: 7px;
+  overflow: hidden;
+  background-color: #090a09;
+}
+
+.browserChrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 28px;
+  padding: 0 0.75rem;
+  background: linear-gradient(180deg, #1b1c1a 0%, #131413 100%);
+  border-bottom: 1px solid #2b2d28;
+}
+
+.chromeDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.chromeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #454840;
+}
+
+.chromeDotActive {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-brass);
+  opacity: 0.78;
+}
+
+.chromeUrl {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browserViewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: #090a09;
+}
+
+/* ── DV-02: Precision Smartphone Frame ────────────────────────────────────── */
+.phoneShell {
+  position: relative;
+  width: 100%;
+  border-radius: 26px;
+  padding: 7px;
+  background: linear-gradient(
+    145deg,
+    #454840 0%,
+    #232521 28%,
+    #111211 65%,
+    #3b382f 100%
+  );
+  box-shadow:
+    0 28px 50px -16px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(230, 224, 212, 0.14),
+    0 0 0 1px rgba(199, 166, 107, 0.18);
+}
+
+/* Subtle machined hardware side keys */
+.phoneShell::before,
+.phoneShell::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  width: 2px;
+  border-radius: 2px 0 0 2px;
+  background-color: #454840;
+}
+
+.phoneShell::before {
+  top: 22%;
+  height: 28px;
+}
+
+.phoneShell::after {
+  top: 32%;
+  height: 40px;
+}
+
+.phoneScreen {
+  position: relative;
+  width: 100%;
+  border-radius: 19px;
+  overflow: hidden;
+  background-color: #090a09;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+/* ── Shared Media Layers (Clip-Path Transition Targets) ────────────────────── */
+.mediaLayer,
+.mediaLayerIncoming,
+.mediaLayerOutgoing {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.mediaLayerOutgoing {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mediaLayerIncoming {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+.mediaImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mediaFallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  padding: 1.5rem;
+  text-align: center;
+  background-color: #111211;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+/* ── Inspect Trigger Button ───────────────────────────────────────────────── */
+.inspectBtn {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  padding: 0 0.6rem;
+  border: 1px solid rgba(199, 166, 107, 0.45);
+  border-radius: 3px;
+  background-color: #131414;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.85;
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.inspectBtn:hover,
+.inspectBtn:focus-visible {
+  opacity: 1;
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+  background-color: #1b1c1a;
+}
+
+/* ── DV-04: Feature & Dual-Client & Calling Presentations ─────────────────── */
+.featurePlate {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: #0b0c0b;
+  overflow: hidden;
+  box-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.85);
+}
+
+.featureHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: #131413;
+}
+
+.featureBadge {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.featureDim {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--color-text-muted);
+}
+
+.featureViewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: #090a09;
+}
+
+.folioScrollViewport {
+  position: relative;
+  width: 100%;
+  max-height: 460px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: #090a09;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) #0b0c0b;
+}
+
+.folioImageWrap {
+  position: relative;
+  width: 100%;
+}
+
+.dualClientBridgeBar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: #131413;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.dualBridgeArrow {
+  color: var(--color-brass);
+}
+
+.dualClientRightLabel {
+  text-align: right;
+}
+
+.callSwitcherBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: #131413;
+}
+
+.callTabs {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  background-color: #0b0c0b;
+}
+
+.callTab,
+.callTabActive {
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border: none;
+  border-right: 1px solid var(--color-border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.callTab:last-child,
+.callTabActive:last-child {
+  border-right: none;
+}
+
+.callTab {
+  background-color: transparent;
+  color: var(--color-text-muted);
+}
+
+.callTab:hover,
+.callTab:focus-visible {
+  color: var(--color-text);
+}
+
+.callTabActive {
+  background-color: var(--color-brass);
+  color: var(--color-inverse);
+  font-weight: 500;
+}
+
+.callStateNote {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ProjectPreviewStage } from "@/components/preview/ProjectPreviewStage";
 import { EXHIBITION_PROJECTS } from "@/lib/exhibitions";
+import { PROJECT_PREVIEW_CONFIGS } from "@/lib/preview-media";
 import type { MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
 import styles from "./WordloomExhibition.module.css";
@@ -52,10 +54,9 @@ export function WordloomExhibition({ mode }: WordloomExhibitionProps) {
 
       gsap.fromTo(
         frame,
-        { y: mode === "adaptive" ? 16 : 36, opacity: 0.4 },
+        { y: mode === "adaptive" ? 16 : 36 },
         {
           y: 0,
-          opacity: 1,
           ease: "none",
           scrollTrigger: {
             trigger: section,
@@ -153,28 +154,11 @@ export function WordloomExhibition({ mode }: WordloomExhibitionProps) {
           </div>
         </div>
 
-        <div className={styles.colMedia}>
-          <div className={styles.editorialFrame} data-wordloom-frame="true">
-            <img
-              src="/media/projects/wordloom/wordloom-ribbon-quill.webp"
-              alt="Wordloom ribbon quill emblem"
-              width={320}
-              height={320}
-              loading="lazy"
-            />
-            <div className={styles.brandPair}>
-              <img
-                src="/media/projects/wordloom/wordloom-logo.webp"
-                alt="Wordloom wordmark"
-                width={180}
-                height={120}
-                loading="lazy"
-              />
-              <span className={styles.evidenceNote}>
-                MERN · JWT · Cloudinary Editorial System
-              </span>
-            </div>
-          </div>
+        <div className={styles.colMedia} data-wordloom-frame="true">
+          <ProjectPreviewStage
+            config={PROJECT_PREVIEW_CONFIGS.wordloom}
+            mode={mode}
+          />
         </div>
       </div>
     </section>

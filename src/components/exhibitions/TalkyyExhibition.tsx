@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ProjectPreviewStage } from "@/components/preview/ProjectPreviewStage";
 import { EXHIBITION_PROJECTS } from "@/lib/exhibitions";
+import { PROJECT_PREVIEW_CONFIGS } from "@/lib/preview-media";
 import type { MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
 import styles from "./TalkyyExhibition.module.css";
@@ -55,50 +57,26 @@ export function TalkyyExhibition({ mode }: TalkyyExhibitionProps) {
     ensureScrollTriggerRegistered();
 
     const ctx = gsap.context(() => {
-      const leftPlane = section.querySelector<HTMLElement>(
-        '[data-talkyy-plane="left"]'
+      const stageEl = section.querySelector<HTMLElement>(
+        '[data-exhibition-stage="talkyy"]'
       );
-      const rightPlane = section.querySelector<HTMLElement>(
-        '[data-talkyy-plane="right"]'
+      if (!stageEl) return;
+
+      const offset = mode === "adaptive" ? 16 : 36;
+      gsap.fromTo(
+        stageEl,
+        { y: offset },
+        {
+          y: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 80%",
+            end: "top 25%",
+            scrub: mode === "adaptive" ? 0.15 : 0.25,
+          },
+        }
       );
-
-      const offset = mode === "adaptive" ? 16 : 44;
-
-      if (leftPlane) {
-        gsap.fromTo(
-          leftPlane,
-          { x: -offset, opacity: 0.55 },
-          {
-            x: 0,
-            opacity: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 80%",
-              end: "top 25%",
-              scrub: mode === "adaptive" ? 0.15 : 0.25,
-            },
-          }
-        );
-      }
-
-      if (rightPlane) {
-        gsap.fromTo(
-          rightPlane,
-          { x: offset, opacity: 0.55 },
-          {
-            x: 0,
-            opacity: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 80%",
-              end: "top 25%",
-              scrub: mode === "adaptive" ? 0.15 : 0.25,
-            },
-          }
-        );
-      }
     }, section);
 
     return () => ctx.revert();
@@ -131,32 +109,11 @@ export function TalkyyExhibition({ mode }: TalkyyExhibitionProps) {
         <p className={styles.summary}>{project.summary}</p>
       </div>
 
-      <div className={styles.opposingStage}>
-        <div className={styles.planeCard} data-talkyy-plane="left">
-          <img
-            src="/media/projects/talkyy/talkyy-office-banner.webp"
-            alt="Talkyy workspace and real-time environment banner"
-            width={1200}
-            height={400}
-            loading="lazy"
-          />
-          <p className={styles.planeCaption}>
-            Room Presence &amp; Real-Time Workspace Environment
-          </p>
-        </div>
-
-        <div className={styles.planeCard} data-talkyy-plane="right">
-          <img
-            src="/media/projects/talkyy/talkyy-horizontal-clean.webp"
-            alt="Talkyy brand mark and messaging identity"
-            width={960}
-            height={345}
-            loading="lazy"
-          />
-          <p className={styles.planeCaption}>
-            Socket.IO Signaling + WebRTC Peer / Relay Negotiation
-          </p>
-        </div>
+      <div data-exhibition-stage="talkyy" style={{ marginBottom: "2.5rem" }}>
+        <ProjectPreviewStage
+          config={PROJECT_PREVIEW_CONFIGS.talkyy}
+          mode={mode}
+        />
       </div>
 
       <div className={styles.signalStrip}>

@@ -1,0 +1,414 @@
+.stageRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+/* ── Editorial Mode Navigation ────────────────────────────────────────────── */
+.navBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding-bottom: 0.65rem;
+}
+
+.modeList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.modeTab,
+.modeTabActive {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  background-color: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.modeTab {
+  color: var(--color-text-muted);
+}
+
+.modeTab:hover,
+.modeTab:focus-visible {
+  color: var(--color-text);
+  border-color: var(--color-border-subtle);
+}
+
+.modeTabActive {
+  color: var(--color-text);
+  border-color: var(--color-brass);
+  background-color: #161715;
+}
+
+.modeTabActive::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--color-brass);
+}
+
+.modeIndex {
+  color: var(--color-brass);
+  font-size: 0.64rem;
+}
+
+.stepControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.stepBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--color-border);
+  background-color: #111211;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.stepBtn:hover:not(:disabled),
+.stepBtn:focus-visible:not(:disabled) {
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+}
+
+.stepBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepCounter {
+  min-width: 3.4ch;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+/* ── Main Exhibition Stage Canvas ─────────────────────────────────────────── */
+.stageCanvas {
+  position: relative;
+  padding: 1.1rem;
+  border: 1px solid var(--color-border-subtle);
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    rgba(39, 40, 36, 0.28) 0%,
+    rgba(10, 11, 10, 0.94) 72%
+  );
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+/* Subtle architectural corner ticks */
+.stageCanvas::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-top: 1px solid var(--color-brass);
+  border-left: 1px solid var(--color-brass);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* ── Scene Compositions ───────────────────────────────────────────────────── */
+.compositionGrid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: end;
+  perspective: 1400px;
+}
+
+/* 1. Spatial Duo: Desktop + Mobile (Mobile-first: stacked cleanly) */
+.compSpatialDuo {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.spatialDesktop {
+  width: 100%;
+  z-index: 1;
+}
+
+.spatialMobile {
+  width: min(250px, 76%);
+  z-index: 3;
+}
+
+/* 2. Desktop Focus & Dual-Client */
+.compDesktopFocus {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 3. Mobile Focus */
+.compMobileFocus {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.mobileSolo {
+  width: min(295px, 84%);
+}
+
+/* 4. Mobile Pair */
+.compMobilePair {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  justify-items: center;
+  align-items: start;
+}
+
+.mobilePairItem {
+  width: min(275px, 86%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* 5. Analytics Layered (Tall Usage + Wide Quota Ribbon) */
+.compAnalyticsLayered {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* 6. Feature Pair (Groups & Polls, Media & Voice, Security) */
+.compFeaturePair {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+/* 7. Feature Folio & Calling Switcher */
+.compSingleFeature {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.roleLabel {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+/* ── Calling Mode Switcher (Talkyy Calling Scene) ─────────────────────────── */
+.callContainer {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: #0b0c0b;
+  overflow: hidden;
+  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.85);
+}
+
+.callTopBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: #131413;
+}
+
+.callSwitchGroup {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  background-color: #0b0c0b;
+}
+
+.callSwitchBtn,
+.callSwitchBtnActive {
+  min-height: 34px;
+  padding: 0 0.85rem;
+  border: none;
+  border-right: 1px solid var(--color-border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.callSwitchBtn:last-child,
+.callSwitchBtnActive:last-child {
+  border-right: none;
+}
+
+.callSwitchBtn {
+  background-color: transparent;
+  color: var(--color-text-muted);
+}
+
+.callSwitchBtn:hover,
+.callSwitchBtn:focus-visible {
+  color: var(--color-text);
+}
+
+.callSwitchBtnActive {
+  background-color: var(--color-brass);
+  color: var(--color-inverse);
+  font-weight: 500;
+}
+
+.callStatus {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+.callViewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: #090a09;
+}
+
+.callLayerOutgoing {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.callLayerIncoming {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+.callImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.callInspectBtn {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  padding: 0 0.6rem;
+  border: 1px solid rgba(199, 166, 107, 0.45);
+  border-radius: 3px;
+  background-color: #131414;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.callInspectBtn:hover,
+.callInspectBtn:focus-visible {
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+}
+
+/* ── Scene Caption Footer ─────────────────────────────────────────────────── */
+.captionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 0.25rem 0;
+}
+
+.sceneTitle {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.sceneDesc {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* ── Desktop & Tablet Responsive Spatial Compositions ─────────────────────── */
+@media (min-width: 768px) {
+  .stageCanvas {
+    padding: 1.5rem;
+  }
+
+  .compSpatialDuo {
+    grid-template-columns: minmax(0, 1fr) minmax(175px, 24%);
+    align-items: end;
+    justify-items: stretch;
+    gap: 1.25rem;
+  }
+
+  .spatialDesktop {
+    transform: rotateY(1deg);
+  }
+
+  .spatialMobile {
+    width: 100%;
+    max-width: 225px;
+    justify-self: end;
+    transform: translateY(-6px) rotateY(-2deg);
+  }
+
+  .compAnalyticsLayered {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+  }
+
+  .compFeaturePair {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    align-items: end;
+  }
+}

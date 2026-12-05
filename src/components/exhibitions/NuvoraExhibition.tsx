@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ProjectPreviewStage } from "@/components/preview/ProjectPreviewStage";
 import { EXHIBITION_PROJECTS } from "@/lib/exhibitions";
+import { PROJECT_PREVIEW_CONFIGS } from "@/lib/preview-media";
 import type { MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
 import styles from "./NuvoraExhibition.module.css";
-
-type NuvoraMediaMode = "overview" | "desktop" | "mobile" | "analytics";
 
 const LIFECYCLE_STAGES = [
   {
@@ -47,7 +47,6 @@ interface NuvoraExhibitionProps {
 
 export function NuvoraExhibition({ mode }: NuvoraExhibitionProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const [mediaMode, setMediaMode] = useState<NuvoraMediaMode>("overview");
   const [activeStageIndex, setActiveStageIndex] = useState(0);
 
   const project = EXHIBITION_PROJECTS.nuvora;
@@ -60,53 +59,29 @@ export function NuvoraExhibition({ mode }: NuvoraExhibitionProps) {
     ensureScrollTriggerRegistered();
 
     const ctx = gsap.context(() => {
-      const desktopFrame = section.querySelector<HTMLElement>(
-        '[data-nuvora-layer="desktop"]'
+      const stageEl = section.querySelector<HTMLElement>(
+        '[data-exhibition-stage="nuvora"]'
       );
-      const mobileFrame = section.querySelector<HTMLElement>(
-        '[data-nuvora-layer="mobile"]'
+      if (!stageEl) return;
+
+      gsap.fromTo(
+        stageEl,
+        { y: mode === "adaptive" ? 16 : 36 },
+        {
+          y: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 82%",
+            end: "top 25%",
+            scrub: mode === "adaptive" ? 0.15 : 0.3,
+          },
+        }
       );
-
-      if (desktopFrame && mode === "full") {
-        gsap.fromTo(
-          desktopFrame,
-          { scale: 0.92, y: 36, opacity: 0.7 },
-          {
-            scale: 1,
-            y: 0,
-            opacity: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 82%",
-              end: "top 25%",
-              scrub: 0.3,
-            },
-          }
-        );
-      }
-
-      if (mobileFrame) {
-        gsap.fromTo(
-          mobileFrame,
-          { y: mode === "adaptive" ? 18 : 54, opacity: 0.5 },
-          {
-            y: 0,
-            opacity: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 75%",
-              end: "top 22%",
-              scrub: mode === "adaptive" ? 0.15 : 0.3,
-            },
-          }
-        );
-      }
     }, section);
 
     return () => ctx.revert();
-  }, [mode, mediaMode]);
+  }, [mode]);
 
   return (
     <section
@@ -120,10 +95,10 @@ export function NuvoraExhibition({ mode }: NuvoraExhibitionProps) {
         <div>
           <div className={styles.chapterMeta}>
             <img
-              src="/media/projects/nuvora/nuvora-symbol-white.svg"
+              src="/media/projects/nuvora/optimized/nuvora-icon-512.webp"
               alt=""
-              width={20}
-              height={20}
+              width={22}
+              height={22}
             />
             <span>{project.chapter} / NUVORA — INTELLIGENCE UNFOLD</span>
           </div>
@@ -132,93 +107,14 @@ export function NuvoraExhibition({ mode }: NuvoraExhibitionProps) {
           </h2>
           <p className={styles.subtitle}>{project.summary}</p>
         </div>
-
-        <div
-          className={styles.modeBar}
-          role="tablist"
-          aria-label="Nuvora media views"
-        >
-          {(
-            [
-              ["overview", "Overview"],
-              ["desktop", "Desktop"],
-              ["mobile", "Mobile"],
-              ["analytics", "Analytics"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={mediaMode === key}
-              className={
-                mediaMode === key ? styles.modeBtnActive : styles.modeBtn
-              }
-              onClick={() => setMediaMode(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className={styles.grid}>
-        <div className={styles.mediaStage}>
-          {mediaMode === "overview" ? (
-            <div className={styles.overviewComposite}>
-              <div className={styles.desktopFrame} data-nuvora-layer="desktop">
-                <img
-                  src="/media/projects/nuvora/nuvora-chat-desktop.webp"
-                  alt="Nuvora desktop workspace chat interface"
-                  width={1024}
-                  height={528}
-                  loading="lazy"
-                />
-              </div>
-              <div className={styles.mobileFrame} data-nuvora-layer="mobile">
-                <img
-                  src="/media/projects/nuvora/nuvora-chat-mobile.webp"
-                  alt="Nuvora mobile workspace chat interface"
-                  width={468}
-                  height={848}
-                  loading="lazy"
-                />
-              </div>
-            </div>
-          ) : null}
-
-          {mediaMode === "desktop" ? (
-            <div className={styles.singleFrame}>
-              <img
-                src="/media/projects/nuvora/nuvora-chat-desktop.webp"
-                alt="Nuvora desktop chat view"
-                width={1024}
-                height={528}
-              />
-            </div>
-          ) : null}
-
-          {mediaMode === "mobile" ? (
-            <div className={styles.mobileFrame} style={{ margin: "0 auto" }}>
-              <img
-                src="/media/projects/nuvora/nuvora-chat-mobile.webp"
-                alt="Nuvora mobile chat view"
-                width={468}
-                height={848}
-              />
-            </div>
-          ) : null}
-
-          {mediaMode === "analytics" ? (
-            <div className={styles.singleFrame} style={{ maxWidth: 480 }}>
-              <img
-                src="/media/projects/nuvora/nuvora-usage-analytics.webp"
-                alt="Nuvora token usage and quota analytics"
-                width={980}
-                height={1024}
-              />
-            </div>
-          ) : null}
+        <div data-exhibition-stage="nuvora">
+          <ProjectPreviewStage
+            config={PROJECT_PREVIEW_CONFIGS.nuvora}
+            mode={mode}
+          />
         </div>
 
         <div className={styles.sideColumn}>

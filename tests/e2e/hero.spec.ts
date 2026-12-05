@@ -276,7 +276,9 @@ test.describe("PRT-A Complete Cinematic Hero Prototype", () => {
     // Nuvora interactive media mode & lifecycle stage
     await page.getByRole("tab", { name: "Analytics" }).click();
     await expect(
-      page.getByAltText("Nuvora token usage and quota analytics")
+      page.getByAltText(
+        "Nuvora usage analytics dashboard displaying token consumption and activity breakdown"
+      )
     ).toBeVisible();
     await page.getByRole("button", { name: /QUOTA_RESERVED/i }).click();
     await expect(page.locator("#nuvora")).toContainText("50k daily");
