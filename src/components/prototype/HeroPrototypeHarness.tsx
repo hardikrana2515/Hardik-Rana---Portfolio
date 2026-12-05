@@ -40,7 +40,6 @@ export function HeroPrototypeHarness() {
   const [contactPurpose, setContactPurpose] = useState<InquiryPurpose>(
     "Full-time opportunity"
   );
-  const [purposeNonce, setPurposeNonce] = useState(0);
   const scrollToProjectRef = useRef<((id: ExhibitionId) => void) | null>(null);
 
   const effectiveMode: MotionMode =
@@ -179,7 +178,6 @@ export function HeroPrototypeHarness() {
         mode={effectiveMode}
         onInquireService={(purpose) => {
           setContactPurpose(purpose);
-          setPurposeNonce((n) => n + 1);
           const contactEl = document.getElementById("contact");
           contactEl?.scrollIntoView({
             behavior: effectiveMode === "reduced" ? "auto" : "smooth",
@@ -202,9 +200,9 @@ export function HeroPrototypeHarness() {
       <EducationSection mode={effectiveMode} />
 
       <ContactSection
-        key={purposeNonce}
         mode={effectiveMode}
-        selectedPurpose={contactPurpose}
+        purpose={contactPurpose}
+        onPurposeChange={setContactPurpose}
       />
 
       <FooterSection mode={effectiveMode} />

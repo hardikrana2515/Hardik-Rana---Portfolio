@@ -16,44 +16,53 @@ export interface ExperienceContribution {
   detail: string;
 }
 
+export const THIRD_PARTY_PLATFORMS = [
+  { id: "stripe", name: "Stripe" },
+  { id: "shopify", name: "Shopify" },
+  { id: "quickbooks", name: "QuickBooks" },
+  { id: "plaid", name: "Plaid" },
+] as const;
+
 export const EXPERIENCE_DATA = {
   company: "Bluehole (OPC) Pvt Ltd",
   role: "Software Developer Intern",
-  duration: "January 2026 – July 2026",
+  duration: "January – July 2026",
   location: "Ahmedabad",
   type: "On-site",
   product: "Truence",
   summary:
-    "Contributed across product interface engineering, calculation pipelines, platform integrations, and automated testing for the Truence platform.",
+    "Contributed across product interface engineering, calculation pipelines, third-party integrations, and automated testing for the Truence platform.",
   contributions: [
     {
       area: "Dashboard Development",
       detail:
-        "Built and refined responsive product interfaces using React, Next.js, TypeScript, and Tailwind CSS.",
+        "Developed and refined responsive product interfaces using React, Next.js, TypeScript and Tailwind CSS.",
     },
     {
       area: "Calculation Pipeline & PostgreSQL",
       detail:
-        "Supported calculation workflows and verified data integrity through PostgreSQL database testing.",
+        "Contributed to calculation workflows and database testing to support reliable data processing.",
     },
     {
-      area: "Shopify Integration",
+      area: "Third-Party Integrations",
       detail:
-        "Implemented and tested merchant data integration flows connecting Shopify with Truence.",
+        "Contributed to integration workflows involving Stripe, Shopify, QuickBooks and Plaid within the Truence platform.",
     },
     {
-      area: "Playwright & Git Collaboration",
+      area: "Testing & Collaboration",
       detail:
-        "Authored end-to-end Playwright automation suites and collaborated through structured Git pull requests.",
+        "Worked with Playwright automation, feature testing and Git-based development workflows.",
     },
   ] satisfies readonly ExperienceContribution[],
 } as const;
 
 export interface CapabilityItem {
+  id: string;
   name: string;
   stage: "demonstrated" | "learning";
   evidence: string;
   projects: string[];
+  caseStudyHref?: string;
 }
 
 export interface CapabilityCategory {
@@ -68,32 +77,80 @@ export const CAPABILITY_CATEGORIES: readonly CapabilityCategory[] = [
     title: "Frontend",
     items: [
       {
-        name: "React & Next.js",
+        id: "html5",
+        name: "HTML5",
         stage: "demonstrated",
         evidence:
-          "Built responsive product interfaces, App Router case studies, and interactive flows.",
+          "Semantic document structure, accessible landmarks, and form semantics across all web applications.",
         projects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
       },
       {
-        name: "TypeScript & JavaScript",
+        id: "css3",
+        name: "CSS3",
         stage: "demonstrated",
         evidence:
-          "Typed state machines, simulation engines, and strict component contracts.",
+          "Custom CSS architecture, responsive grids, design tokens, and motion-safe styling.",
+        projects: ["Portfolio", "Nuvora", "Talkyy", "Wordloom"],
+      },
+      {
+        id: "javascript",
+        name: "JavaScript",
+        stage: "demonstrated",
+        evidence:
+          "Client state, Web Workers, and asynchronous browser workflows.",
+        projects: ["Nuvora", "Talkyy", "Wordloom"],
+        caseStudyHref: "/work/talkyy",
+      },
+      {
+        id: "typescript",
+        name: "TypeScript",
+        stage: "demonstrated",
+        evidence:
+          "Strict component contracts, typed state machines, and production UI engineering.",
         projects: ["Portfolio", "Truence"],
       },
       {
-        name: "Redux Toolkit & RTK Query",
+        id: "react",
+        name: "React",
         stage: "demonstrated",
         evidence:
-          "Optimistic chat turn dispatch and cache invalidation in Nuvora.",
-        projects: ["Nuvora"],
+          "Responsive product interfaces, optimistic updates, and interactive engineering visualizations.",
+        projects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
+        caseStudyHref: "/work/nuvora",
       },
       {
-        name: "HTML, CSS & Tailwind",
+        id: "nextjs",
+        name: "Next.js",
         stage: "demonstrated",
         evidence:
-          "Custom CSS architecture, design tokens, and responsive UI layouts.",
+          "App Router architecture, static generation, and route-scoped interactive modules.",
+        projects: ["Portfolio", "Truence"],
+      },
+      {
+        id: "tailwind",
+        name: "Tailwind CSS",
+        stage: "demonstrated",
+        evidence:
+          "Rapid responsive interface styling and component utility composition.",
         projects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
+      },
+      {
+        id: "redux",
+        name: "Redux Toolkit",
+        stage: "demonstrated",
+        evidence:
+          "Structured client state slices and predictable UI state synchronization.",
+        projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
+      },
+      {
+        id: "rtk-query",
+        name: "RTK Query",
+        stage: "demonstrated",
+        evidence:
+          "Optimistic chat turn dispatch, Idempotency-Key headers, and cache invalidation.",
+        projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
       },
     ],
   },
@@ -102,25 +159,57 @@ export const CAPABILITY_CATEGORIES: readonly CapabilityCategory[] = [
     title: "Backend",
     items: [
       {
-        name: "Python & FastAPI",
+        id: "python",
+        name: "Python",
         stage: "demonstrated",
         evidence:
-          "Orchestrated session auth, Redis locking, token quotas, and Groq LLM calls.",
+          "Backend API orchestration, token budget calculation, and recovery services.",
         projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
       },
       {
-        name: "Node.js & Express",
+        id: "fastapi",
+        name: "FastAPI",
         stage: "demonstrated",
         evidence:
-          "REST APIs, JWT auth middleware, Multer uploads, and Socket.IO servers.",
+          "Session validation, conversation locking, Redis quota coordination, and Groq dispatch.",
+        projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
+      },
+      {
+        id: "nodejs",
+        name: "Node.js",
+        stage: "demonstrated",
+        evidence:
+          "Server runtime for REST APIs, Socket.IO signaling, and AES-256-GCM TOTP utilities.",
         projects: ["Talkyy", "Wordloom"],
+        caseStudyHref: "/work/talkyy",
       },
       {
-        name: "REST & JWT Auth",
+        id: "express",
+        name: "Express.js",
         stage: "demonstrated",
         evidence:
-          "Cookie/Bearer JWT verification, ownership guards, and tokenVersion checks.",
+          "RESTful routing, JWT Auth middleware, Multer uploads, and ownership checks.",
+        projects: ["Talkyy", "Wordloom"],
+        caseStudyHref: "/work/wordloom",
+      },
+      {
+        id: "rest-apis",
+        name: "REST APIs",
+        stage: "demonstrated",
+        evidence:
+          "Resource-oriented endpoints with structured status codes and validation.",
+        projects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
+      },
+      {
+        id: "jwt",
+        name: "JWT",
+        stage: "demonstrated",
+        evidence:
+          "Cookie and Bearer token verification, plus tokenVersion session revocation.",
         projects: ["Nuvora", "Talkyy", "Wordloom"],
+        caseStudyHref: "/work/talkyy",
       },
     ],
   },
@@ -129,67 +218,118 @@ export const CAPABILITY_CATEGORIES: readonly CapabilityCategory[] = [
     title: "Databases",
     items: [
       {
+        id: "mongodb",
         name: "MongoDB",
         stage: "demonstrated",
         evidence:
-          "Primary persistence for turns, summaries, encrypted messages, rooms, and articles.",
+          "Primary persistence for conversation turns, encrypted messages, rooms, and articles.",
         projects: ["Nuvora", "Talkyy", "Wordloom"],
+        caseStudyHref: "/work/wordloom",
       },
       {
+        id: "postgresql",
+        name: "PostgreSQL",
+        stage: "demonstrated",
+        evidence:
+          "Relational calculation pipelines and database integrity testing on Truence.",
+        projects: ["Truence"],
+      },
+      {
+        id: "redis",
         name: "Redis",
         stage: "demonstrated",
         evidence:
-          "Atomic Lua quota reservations (50k/500k) and 60s SET NX PX conversation locks.",
+          "Atomic Lua quota reservations (50k daily / 500k monthly) and 60s SET NX PX locks.",
         projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
       },
       {
-        name: "PostgreSQL & MySQL",
+        id: "mysql",
+        name: "MySQL",
         stage: "demonstrated",
         evidence:
-          "Relational schema querying and database testing during internship workflows.",
-        projects: ["Truence"],
+          "Relational schema design, SQL querying, and normalization fundamentals.",
+        projects: ["Academic & Backend Foundations"],
       },
     ],
   },
   {
     id: "infrastructure",
-    title: "Infrastructure & Realtime",
+    title: "Infrastructure & Development",
     items: [
       {
+        id: "docker",
+        name: "Docker",
+        stage: "learning",
+        evidence:
+          "Containerizing full-stack services and local development environments.",
+        projects: ["Learning & Foundations"],
+      },
+      {
+        id: "git",
+        name: "Git",
+        stage: "demonstrated",
+        evidence:
+          "Branching workflows, atomic checkpoints, and collaborative code reviews.",
+        projects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
+      },
+      {
+        id: "github",
+        name: "GitHub",
+        stage: "demonstrated",
+        evidence:
+          "Repository hosting, pull request workflows, and issue tracking.",
+        projects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
+      },
+      {
+        id: "cicd",
+        name: "CI/CD",
+        stage: "learning",
+        evidence:
+          "Automated build, lint, and test pipelines currently being deepened.",
+        projects: ["Learning & Foundations"],
+      },
+    ],
+  },
+  {
+    id: "realtime",
+    title: "Realtime & Media",
+    items: [
+      {
+        id: "socketio",
         name: "Socket.IO",
         stage: "demonstrated",
         evidence:
-          "Room fan-out, typing indicators, polls, reactions, and read receipts.",
+          "Room-based message fan-out, typing indicators, polls, reactions, and read receipts.",
         projects: ["Talkyy"],
+        caseStudyHref: "/work/talkyy",
       },
       {
-        name: "WebRTC (STUN)",
+        id: "webrtc",
+        name: "WebRTC",
         stage: "demonstrated",
         evidence:
-          "Direct peer audio/video signaling over Socket.IO with Google public STUN.",
+          "Peer-to-peer audio/video signaling over Socket.IO with Google public STUN.",
         projects: ["Talkyy"],
+        caseStudyHref: "/work/talkyy",
       },
       {
+        id: "cloudinary",
         name: "Cloudinary",
         stage: "demonstrated",
         evidence:
-          "Cover image and chat attachment uploads with deterministic temp-file cleanup.",
+          "Cover image and attachment uploads with deterministic temporary file cleanup.",
         projects: ["Talkyy", "Wordloom"],
-      },
-      {
-        name: "Docker & CI/CD",
-        stage: "learning",
-        evidence:
-          "Containerization and automated delivery workflows currently being deepened.",
-        projects: ["Foundations"],
+        caseStudyHref: "/work/wordloom",
       },
     ],
   },
   {
     id: "testing",
-    title: "Testing & Dev Tools",
+    title: "Testing & API Tools",
     items: [
       {
+        id: "playwright",
         name: "Playwright",
         stage: "demonstrated",
         evidence:
@@ -197,18 +337,29 @@ export const CAPABILITY_CATEGORIES: readonly CapabilityCategory[] = [
         projects: ["Truence", "Portfolio"],
       },
       {
-        name: "Pytest & Vitest",
+        id: "pytest",
+        name: "Pytest",
         stage: "demonstrated",
         evidence:
-          "Unit and integration verification for backend services and frontend logic.",
-        projects: ["Nuvora", "Portfolio"],
+          "Backend unit and API behavior verification for Python services.",
+        projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
       },
       {
-        name: "Git, GitHub & Postman",
+        id: "vitest",
+        name: "Vitest",
         stage: "demonstrated",
         evidence:
-          "Branch-based collaboration, PR reviews, and API contract verification.",
-        projects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
+          "Fast unit testing for TypeScript logic, geometry specs, and state invariants.",
+        projects: ["Portfolio"],
+      },
+      {
+        id: "postman",
+        name: "Postman",
+        stage: "demonstrated",
+        evidence:
+          "REST endpoint inspection, auth header verification, and payload testing.",
+        projects: ["Nuvora", "Talkyy", "Wordloom"],
       },
     ],
   },
@@ -217,17 +368,22 @@ export const CAPABILITY_CATEGORIES: readonly CapabilityCategory[] = [
     title: "AI Integration",
     items: [
       {
-        name: "Groq LLM & Context Budgets",
+        id: "groq",
+        name: "Groq API",
         stage: "demonstrated",
         evidence:
-          "Non-streaming completion dispatch with 8,000-token budgets and rolling summaries.",
+          "Synchronous non-streaming completion dispatch with timeout and error mapping.",
         projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
       },
       {
-        name: "CS Foundations",
-        stage: "learning",
-        evidence: "DSA, OOP, DBMS, Operating Systems, and Computer Networks.",
-        projects: ["B.E. Computer Engineering"],
+        id: "llm-integration",
+        name: "LLM Integration",
+        stage: "demonstrated",
+        evidence:
+          "8,000-token context window packing, rolling summaries, and token quota accounting.",
+        projects: ["Nuvora"],
+        caseStudyHref: "/work/nuvora",
       },
     ],
   },
@@ -239,6 +395,7 @@ export interface ServiceOffering {
   title: string;
   summary: string;
   deliverables: readonly string[];
+  evidenceProjects: readonly string[];
   defaultPurpose: InquiryPurpose;
 }
 
@@ -254,6 +411,7 @@ export const SERVICE_OFFERINGS: readonly ServiceOffering[] = [
       "TypeScript component architecture",
       "Responsive CSS & WCAG-conscious UI",
     ],
+    evidenceProjects: ["Nuvora", "Talkyy", "Wordloom", "Truence"],
     defaultPurpose: "Freelance project",
   },
   {
@@ -267,6 +425,7 @@ export const SERVICE_OFFERINGS: readonly ServiceOffering[] = [
       "JWT authentication & ownership guards",
       "MongoDB, PostgreSQL & Redis data modeling",
     ],
+    evidenceProjects: ["Nuvora", "Talkyy", "Wordloom"],
     defaultPurpose: "Freelance project",
   },
   {
@@ -278,20 +437,20 @@ export const SERVICE_OFFERINGS: readonly ServiceOffering[] = [
     deliverables: [
       "LLM & external API orchestration",
       "Socket.IO real-time & Cloudinary media",
-      "E-commerce & webhook integrations",
+      "Stripe, Shopify, QuickBooks & Plaid workflows",
     ],
+    evidenceProjects: ["Truence", "Nuvora", "Talkyy"],
     defaultPurpose: "Professional collaboration",
   },
 ] as const;
 
 export const ABOUT_DATA = {
   heading: "The Engineer Behind the Interface",
-  bio: "I'm Hardik Rana, a Full-Stack Developer from Surat, India, completing my B.E. in Computer Engineering. I enjoy building complete software products where visual craft and backend architecture reinforce each other—from responsive React and Next.js interfaces to FastAPI, Express, Redis, and database systems. Through my internship on Truence and personal projects like Nuvora, Talkyy, and Wordloom, I focus on writing clear, verifiable code and thoughtful user experiences.",
-  availability: "Open to full-time roles and select freelance collaborations.",
-  principles: [
-    "Understand before building",
-    "Build with intention",
-    "Improve through evidence",
+  paragraphs: [
+    "I'm Hardik Rana, a Full-Stack Developer based in Surat, India, and a Computer Engineering graduate from Vishwakarma Government Engineering College, Ahmedabad.",
+    "I enjoy turning ideas into complete software products, combining thoughtful interfaces with reliable backend systems. My internship at Bluehole, where I contributed to the Truence platform, gave me practical experience in product development, third-party integrations and software testing.",
+    "Through my personal projects, I've explored AI-powered applications, real-time communication and full-stack product architecture. I'm driven by curiosity, continuous learning and the challenge of building software that is not only functional but also intuitive, maintainable and meaningful.",
+    "I'm currently open to full-time opportunities and freelance collaborations where I can contribute, grow and build impactful digital experiences.",
   ] as const,
 } as const;
 
@@ -301,23 +460,10 @@ export interface EducationRecord {
   institution: string;
   location: string;
   score: string;
+  status?: string;
 }
 
 export const EDUCATION_RECORDS: readonly EducationRecord[] = [
-  {
-    year: "2026",
-    degree: "B.E. Computer Engineering",
-    institution: "Vishwakarma Government Engineering College (VGEC)",
-    location: "Ahmedabad",
-    score: "CGPA 8.02 / 10",
-  },
-  {
-    year: "2022",
-    degree: "Higher Secondary Education (PCM)",
-    institution: "Ashadeep Uchattar Madhyamik Shala",
-    location: "Surat",
-    score: "85%",
-  },
   {
     year: "2020",
     degree: "Secondary Education",
@@ -325,13 +471,22 @@ export const EDUCATION_RECORDS: readonly EducationRecord[] = [
     location: "Surat",
     score: "79.16%",
   },
+  {
+    year: "2022",
+    degree: "Higher Secondary Education, PCM",
+    institution: "Ashadeep Uchattar Madhyamik Shala",
+    location: "Surat",
+    score: "85%",
+  },
+  {
+    year: "2026",
+    degree: "B.E. Computer Engineering",
+    institution: "Vishwakarma Government Engineering College",
+    location: "Ahmedabad",
+    score: "CGPA: 8.02/10",
+    status: "Completed",
+  },
 ] as const;
-
-export const ACHIEVEMENT_RECORD = {
-  year: "2025",
-  title: "Smart India Hackathon 2025",
-  detail: "State-level selection",
-} as const;
 
 export const CONTACT_INFO = {
   email: "hardik25rana@gmail.com",

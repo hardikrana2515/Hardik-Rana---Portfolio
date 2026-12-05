@@ -12,7 +12,8 @@ import styles from "./HomepageSections.module.css";
 
 interface ContactSectionProps {
   mode: MotionMode;
-  selectedPurpose?: InquiryPurpose;
+  purpose: InquiryPurpose;
+  onPurposeChange: (purpose: InquiryPurpose) => void;
 }
 
 interface FieldErrors {
@@ -23,18 +24,18 @@ interface FieldErrors {
 
 /**
  * D-06 Contact (Chapter 07 — The Final Invitation).
- * Implements MOT-21 & MOT-22: LET'S BUILD. monumental typography, accessible validation,
- * and honest local prototype submission state (no simulated email delivery).
+ * Implements MOT-21 & MOT-22: LET'S CONNECT. monumental typography,
+ * underline-based editorial inputs, draft preservation, and honest prototype status.
  */
 export function ContactSection({
   mode,
-  selectedPurpose = "Full-time opportunity",
+  purpose,
+  onPurposeChange,
 }: ContactSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [purpose, setPurpose] = useState<InquiryPurpose>(selectedPurpose);
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submittedLocal, setSubmittedLocal] = useState(false);
@@ -78,7 +79,7 @@ export function ContactSection({
           square,
           { scale: 0 },
           { scale: 1, duration: 0.35, ease: "back.out(1.7)" },
-          0.26
+          0.24
         );
       }
     }, el);
@@ -126,7 +127,7 @@ export function ContactSection({
             className={styles.contactMonument}
             data-contact-anim="monument"
           >
-            LET&apos;S BUILD.
+            LET&apos;S CONNECT.
           </h2>
           <span
             className={styles.terminalSquare}
@@ -134,6 +135,10 @@ export function ContactSection({
             data-contact-anim="square"
           />
         </div>
+        <p className={styles.contactAvailability}>
+          Open to full-time software engineering roles and select freelance
+          collaborations.
+        </p>
 
         <div className={styles.contactGrid}>
           <form
@@ -142,50 +147,54 @@ export function ContactSection({
             noValidate
             aria-label="Contact inquiry form"
           >
-            <div className={styles.fieldGroup}>
-              <label htmlFor="contact-name" className={styles.fieldLabel}>
-                Name
-              </label>
-              <input
-                id="contact-name"
-                name="name"
-                type="text"
-                className={styles.fieldInput}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={Boolean(errors.name)}
-                aria-describedby={errors.name ? "contact-name-err" : undefined}
-                placeholder="Your name"
-              />
-              {errors.name ? (
-                <p id="contact-name-err" className={styles.fieldError}>
-                  {errors.name}
-                </p>
-              ) : null}
-            </div>
+            <div className={styles.fieldRowTwo}>
+              <div className={styles.fieldGroup}>
+                <label htmlFor="contact-name" className={styles.fieldLabel}>
+                  Name
+                </label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  className={styles.fieldUnderlineInput}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={
+                    errors.name ? "contact-name-err" : undefined
+                  }
+                  placeholder="Your name"
+                />
+                {errors.name ? (
+                  <p id="contact-name-err" className={styles.fieldError}>
+                    {errors.name}
+                  </p>
+                ) : null}
+              </div>
 
-            <div className={styles.fieldGroup}>
-              <label htmlFor="contact-email" className={styles.fieldLabel}>
-                Email
-              </label>
-              <input
-                id="contact-email"
-                name="email"
-                type="email"
-                className={styles.fieldInput}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={Boolean(errors.email)}
-                aria-describedby={
-                  errors.email ? "contact-email-err" : undefined
-                }
-                placeholder="you@company.com"
-              />
-              {errors.email ? (
-                <p id="contact-email-err" className={styles.fieldError}>
-                  {errors.email}
-                </p>
-              ) : null}
+              <div className={styles.fieldGroup}>
+                <label htmlFor="contact-email" className={styles.fieldLabel}>
+                  Email
+                </label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  className={styles.fieldUnderlineInput}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={
+                    errors.email ? "contact-email-err" : undefined
+                  }
+                  placeholder="you@company.com"
+                />
+                {errors.email ? (
+                  <p id="contact-email-err" className={styles.fieldError}>
+                    {errors.email}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
             <div className={styles.fieldGroup}>
@@ -195,9 +204,11 @@ export function ContactSection({
               <select
                 id="contact-purpose"
                 name="purpose"
-                className={styles.fieldSelect}
+                className={styles.fieldUnderlineSelect}
                 value={purpose}
-                onChange={(e) => setPurpose(e.target.value as InquiryPurpose)}
+                onChange={(e) =>
+                  onPurposeChange(e.target.value as InquiryPurpose)
+                }
               >
                 {INQUIRY_PURPOSES.map((opt) => (
                   <option key={opt} value={opt}>
@@ -214,8 +225,8 @@ export function ContactSection({
               <textarea
                 id="contact-message"
                 name="message"
-                rows={4}
-                className={styles.fieldTextarea}
+                rows={3}
+                className={styles.fieldUnderlineTextarea}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 aria-invalid={Boolean(errors.message)}

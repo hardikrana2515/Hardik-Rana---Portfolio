@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { EXPERIENCE_DATA } from "@/lib/homepage-content";
+import { EXPERIENCE_DATA, THIRD_PARTY_PLATFORMS } from "@/lib/homepage-content";
 import type { MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
+import { TechLogoMark } from "./TechLogoMark";
 import styles from "./HomepageSections.module.css";
 
 interface ExperienceSectionProps {
@@ -12,7 +13,8 @@ interface ExperienceSectionProps {
 
 /**
  * D-01 Experience (Chapter 02 — Professional Chronology).
- * Implements MOT-14: heading -> identity -> duration -> contributions.
+ * Implements MOT-14: chronological identity, editorial contributions, and
+ * third-party platform integration showcase (Stripe, Shopify, QuickBooks, Plaid).
  */
 export function ExperienceSection({ mode }: ExperienceSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -25,6 +27,7 @@ export function ExperienceSection({ mode }: ExperienceSectionProps) {
     const ctx = gsap.context(() => {
       const rule = el.querySelector('[data-exp-anim="rule"]');
       const chrono = el.querySelector('[data-exp-anim="chrono"]');
+      const logos = el.querySelectorAll('[data-exp-anim="logo"]');
       const rows = el.querySelectorAll('[data-exp-anim="row"]');
 
       const tl = gsap.timeline({
@@ -51,18 +54,32 @@ export function ExperienceSection({ mode }: ExperienceSectionProps) {
           0.08
         );
       }
+      if (logos.length) {
+        tl.fromTo(
+          logos,
+          { y: 12, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.35,
+            stagger: 0.05,
+            ease: "power2.out",
+          },
+          0.16
+        );
+      }
       if (rows.length) {
         tl.fromTo(
           rows,
-          { y: 16, opacity: 0 },
+          { x: 18, opacity: 0 },
           {
-            y: 0,
+            x: 0,
             opacity: 1,
             duration: 0.42,
             stagger: 0.07,
             ease: "power3.out",
           },
-          0.16
+          0.18
         );
       }
     }, el);
@@ -94,6 +111,24 @@ export function ExperienceSection({ mode }: ExperienceSectionProps) {
               {EXPERIENCE_DATA.location} · Product: {EXPERIENCE_DATA.product}
             </p>
             <p className={styles.expSummary}>{EXPERIENCE_DATA.summary}</p>
+
+            <div className={styles.platformShowcase}>
+              <p className={styles.platformShowcaseLabel}>
+                Third-Party Integrations (Truence)
+              </p>
+              <div className={styles.platformRow}>
+                {THIRD_PARTY_PLATFORMS.map((platform) => (
+                  <div
+                    key={platform.id}
+                    className={styles.platformChip}
+                    data-exp-anim="logo"
+                  >
+                    <TechLogoMark id={platform.id} size={22} />
+                    <span>{platform.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           <ul className={styles.expContribList}>

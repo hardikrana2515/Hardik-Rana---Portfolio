@@ -14,7 +14,8 @@ interface AboutSectionProps {
 
 /**
  * D-04 About (Chapter 05 — The Engineer Behind the Interface).
- * Implements MOT-18 & MOT-19: portrait aperture reveal + editorial exchange.
+ * Uses verified /media/about/image.png with asymmetrical editorial composition
+ * and MOT-18 / MOT-19 aperture reveal.
  */
 export function AboutSection({ mode, onContactClick }: AboutSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -27,7 +28,7 @@ export function AboutSection({ mode, onContactClick }: AboutSectionProps) {
     const ctx = gsap.context(() => {
       const rule = el.querySelector('[data-about-anim="rule"]');
       const portrait = el.querySelector('[data-about-anim="portrait"]');
-      const copy = el.querySelector('[data-about-anim="copy"]');
+      const copy = el.querySelectorAll('[data-about-anim="copy"]');
 
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -48,21 +49,27 @@ export function AboutSection({ mode, onContactClick }: AboutSectionProps) {
       if (portrait) {
         tl.fromTo(
           portrait,
-          { clipPath: "inset(12% 0% 12% 0%)", opacity: 0.4 },
+          { clipPath: "inset(10% 0% 10% 0%)", opacity: 0.35 },
           {
             clipPath: "inset(0% 0% 0% 0%)",
             opacity: 1,
-            duration: 0.65,
+            duration: 0.7,
             ease: "power3.out",
           },
           0.08
         );
       }
-      if (copy) {
+      if (copy.length) {
         tl.fromTo(
           copy,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" },
+          { y: 16, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.45,
+            stagger: 0.06,
+            ease: "power3.out",
+          },
           0.14
         );
       }
@@ -89,33 +96,23 @@ export function AboutSection({ mode, onContactClick }: AboutSectionProps) {
         <div className={styles.aboutGrid}>
           <div className={styles.aboutPortraitFrame} data-about-anim="portrait">
             <Image
-              src="/media/hero/p06-hero-desktop.webp"
+              src="/media/about/image.png"
               alt="Hardik Rana — Full-Stack Developer"
-              width={380}
-              height={475}
+              width={420}
+              height={525}
               className={styles.aboutPortraitImg}
             />
+            <div className={styles.aboutPortraitVignette} aria-hidden="true" />
           </div>
 
-          <div data-about-anim="copy">
-            <p className={styles.aboutBody}>{ABOUT_DATA.bio}</p>
+          <div className={styles.aboutCopyColumn}>
+            {ABOUT_DATA.paragraphs.map((para, idx) => (
+              <p key={idx} className={styles.aboutBody} data-about-anim="copy">
+                {para}
+              </p>
+            ))}
 
-            <ul
-              className={styles.aboutPrinciples}
-              aria-label="Engineering principles"
-            >
-              {ABOUT_DATA.principles.map((p) => (
-                <li key={p} className={styles.aboutPrincipleItem}>
-                  {p}
-                </li>
-              ))}
-            </ul>
-
-            <p className={styles.aboutAvailability}>
-              {ABOUT_DATA.availability}
-            </p>
-
-            <div className={styles.aboutActions}>
+            <div className={styles.aboutActions} data-about-anim="copy">
               <a
                 href={CONTACT_INFO.resumeHref}
                 download={CONTACT_INFO.resumeDownload}

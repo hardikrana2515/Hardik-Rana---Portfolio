@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ACHIEVEMENT_RECORD, EDUCATION_RECORDS } from "@/lib/homepage-content";
+import { EDUCATION_RECORDS } from "@/lib/homepage-content";
 import type { MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
 import styles from "./HomepageSections.module.css";
@@ -11,8 +11,9 @@ interface EducationSectionProps {
 }
 
 /**
- * D-05 Education and Achievements (Chapter 06 — Foundations of Engineering).
- * Implements MOT-20: chronological typography + SIH 2025 state-level selection.
+ * D-05 Education (Chapter 06 — Foundations of Engineering).
+ * Implements MOT-20: animated horizontal academic timeline on desktop,
+ * vertical progression on mobile, 2020 -> 2022 -> 2026 (Completed).
  */
 export function EducationSection({ mode }: EducationSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -24,12 +25,13 @@ export function EducationSection({ mode }: EducationSectionProps) {
     ensureScrollTriggerRegistered();
     const ctx = gsap.context(() => {
       const rule = el.querySelector('[data-edu-anim="rule"]');
-      const rows = el.querySelectorAll('[data-edu-anim="row"]');
+      const track = el.querySelector('[data-edu-anim="track"]');
+      const nodes = el.querySelectorAll('[data-edu-anim="node"]');
 
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: el,
-          start: "top 82%",
+          start: "top 80%",
           once: true,
         },
       });
@@ -42,18 +44,26 @@ export function EducationSection({ mode }: EducationSectionProps) {
           0
         );
       }
-      if (rows.length) {
+      if (track) {
         tl.fromTo(
-          rows,
+          track,
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.7, ease: "power2.inOut" },
+          0.1
+        );
+      }
+      if (nodes.length) {
+        tl.fromTo(
+          nodes,
           { y: 18, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.44,
-            stagger: 0.08,
+            duration: 0.45,
+            stagger: 0.16,
             ease: "power3.out",
           },
-          0.1
+          0.18
         );
       }
     }, el);
@@ -76,28 +86,47 @@ export function EducationSection({ mode }: EducationSectionProps) {
           Foundations of Engineering
         </h2>
 
-        <ol className={styles.eduList}>
-          {EDUCATION_RECORDS.map((edu) => (
-            <li key={edu.degree} className={styles.eduRow} data-edu-anim="row">
-              <span className={styles.eduYear}>{edu.year}</span>
-              <div>
-                <h3 className={styles.eduDegree}>{edu.degree}</h3>
-                <p className={styles.eduInst}>
-                  {edu.institution} · {edu.location}
-                </p>
-              </div>
-              <span className={styles.eduScore}>{edu.score}</span>
-            </li>
-          ))}
-        </ol>
+        <div className={styles.timelineWrap}>
+          <div
+            className={styles.timelineTrack}
+            data-edu-anim="track"
+            aria-hidden="true"
+          />
 
-        <div className={styles.achievementBand} data-edu-anim="row">
-          <h3 className={styles.achievementTitle}>
-            {ACHIEVEMENT_RECORD.title}
-          </h3>
-          <p className={styles.achievementDetail}>
-            {ACHIEVEMENT_RECORD.detail} · {ACHIEVEMENT_RECORD.year}
-          </p>
+          <ol className={styles.timelineList}>
+            {EDUCATION_RECORDS.map((edu, idx) => {
+              const isFinal = idx === EDUCATION_RECORDS.length - 1;
+              return (
+                <li
+                  key={edu.degree}
+                  className={
+                    isFinal ? styles.timelineNodeFinal : styles.timelineNode
+                  }
+                  data-edu-anim="node"
+                >
+                  <div className={styles.timelineMarkerRow}>
+                    <span
+                      className={
+                        isFinal ? styles.timelineDotFinal : styles.timelineDot
+                      }
+                      aria-hidden="true"
+                    />
+                    <span className={styles.eduYear}>{edu.year}</span>
+                    {edu.status ? (
+                      <span className={styles.eduStatusBadge}>
+                        {edu.status}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h3 className={styles.eduDegree}>{edu.degree}</h3>
+                  <p className={styles.eduInst}>
+                    {edu.institution}, {edu.location}
+                  </p>
+                  <p className={styles.eduScore}>{edu.score}</p>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </div>
     </section>

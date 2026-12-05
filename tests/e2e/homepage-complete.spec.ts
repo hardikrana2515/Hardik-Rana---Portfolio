@@ -1,76 +1,91 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("PRT-D Complete Cinematic Homepage Experience", () => {
-  test("verifies all 7 new sections, capability evidence, service-to-contact handoff, contact validation, footer, and WCAG 2.2 AA", async ({
+test.describe("PRT-D Final Creative Refinement & Content Verification", () => {
+  test("verifies all 7 refined sections, logos, About portrait, Education timeline, draft preservation, footer wordmark, and WCAG 2.2 AA", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/prototype/hero");
 
-    // Desktop header exposes Work, Experience, About, Contact, Resume
-    const header = page.locator('[data-hero-header="true"]');
-    for (const label of ["Work", "Experience", "About", "Contact", "Resume"]) {
-      await expect(header.getByRole("link", { name: label })).toBeVisible();
-    }
-
-    // Experience
-    const exp = page.locator("#experience");
+    // Experience + 4 third-party platforms
+    const exp = page.locator('[data-chapter-section="experience"]');
     await exp.scrollIntoViewIfNeeded();
     await expect(exp).toContainText("Bluehole (OPC) Pvt Ltd");
-    await expect(exp).toContainText("Truence");
+    for (const platform of ["Stripe", "Shopify", "QuickBooks", "Plaid"]) {
+      await expect(exp).toContainText(platform);
+    }
 
-    // Capabilities (Engineering Atlas)
+    // Capabilities (Engineering Atlas 2.0) + SVG logos + case study link
     const cap = page.locator('[data-chapter-section="capabilities"]');
     await cap.scrollIntoViewIfNeeded();
     await cap.getByRole("button", { name: "Redis" }).click();
+    const evidence = cap.locator('[data-capability-evidence="true"]');
+    await expect(evidence).toContainText("50k daily");
     await expect(
-      cap.locator('[data-capability-evidence="true"]')
-    ).toContainText("50k/500k");
+      evidence.getByRole("link", { name: /Explore Case Study/i })
+    ).toHaveAttribute("href", "/work/nuvora");
 
-    // Services -> Contact inquiry handoff
-    const srv = page.locator("#services");
+    // Pre-fill a contact draft, then trigger Service -> Contact handoff and verify draft is preserved
+    const contact = page.locator('[data-chapter-section="contact"]');
+    await page.locator("#contact-name").fill("Recruiter Draft");
+    await page
+      .locator("#contact-message")
+      .fill("Existing draft message that must not be overwritten.");
+
+    const srv = page.locator('[data-chapter-section="services"]');
     await srv.scrollIntoViewIfNeeded();
-    await srv
-      .getByRole("button", { name: /Inquire/i })
-      .nth(2)
-      .click();
+    await srv.getByRole("tab", { name: /API Integration/i }).click();
+    await srv.getByRole("button", { name: /Inquire/i }).click();
+
     await expect(page.locator("#contact-purpose")).toHaveValue(
       "Professional collaboration"
     );
+    await expect(page.locator("#contact-name")).toHaveValue("Recruiter Draft");
+    await expect(page.locator("#contact-message")).toHaveValue(
+      "Existing draft message that must not be overwritten."
+    );
 
-    // About & Education (no NCC)
+    // About portrait (/media/about/image.png) & completed graduate bio
     const about = page.locator('[data-chapter-section="about"]');
     await about.scrollIntoViewIfNeeded();
-    await expect(about).toContainText("Surat, India");
+    await expect(about).toContainText("Computer Engineering graduate");
+    await expect(about).not.toContainText("completing");
+    const aboutImg = about.locator("img");
+    await expect(aboutImg).toHaveAttribute("src", /image\.png/);
 
+    // Education timeline (2020 -> 2022 -> 2026 Completed, no SIH 2025)
     const edu = page.locator('[data-chapter-section="education"]');
     await edu.scrollIntoViewIfNeeded();
-    await expect(edu).toContainText("CGPA 8.02 / 10");
-    await expect(edu).toContainText("Smart India Hackathon 2025");
+    await expect(edu).toContainText("2020");
+    await expect(edu).toContainText("2022");
+    await expect(edu).toContainText("2026");
+    await expect(edu).toContainText("Completed");
+    await expect(edu).toContainText("CGPA: 8.02/10");
+    await expect(edu).not.toContainText("Smart India Hackathon");
 
-    // Contact validation preserves values & honest prototype status
-    const contact = page.locator('[data-chapter-section="contact"]');
+    // Contact LET'S CONNECT. + validation + honest prototype notice
     await contact.scrollIntoViewIfNeeded();
-    await page.locator("#contact-name").fill("Recruiter");
+    await expect(contact).toContainText("LET'S CONNECT.");
     await page.locator("#contact-email").fill("invalid-email");
     await contact.getByRole("button", { name: "Preview Inquiry" }).click();
     await expect(page.locator("#contact-email-err")).toBeVisible();
-    await expect(page.locator("#contact-name")).toHaveValue("Recruiter");
 
     await page.locator("#contact-email").fill("recruiter@example.com");
-    await page
-      .locator("#contact-message")
-      .fill("Interested in discussing a Full-Stack Developer role.");
     await contact.getByRole("button", { name: "Preview Inquiry" }).click();
     await expect(
       contact.locator('[data-contact-prototype-status="true"]')
     ).toContainText("no email was sent");
 
-    // Footer & Back to Top
+    // Monumental Footer (M02 + custom HARDIK RANA SVG wordmark + Back to Top)
     const footer = page.locator('[data-portfolio-footer="true"]');
     await footer.scrollIntoViewIfNeeded();
-    await expect(footer).toContainText("HARDIK RANA");
+    await expect(
+      footer.locator('[data-footer-wordmark="true"] svg')
+    ).toBeVisible();
+    await expect(
+      footer.getByRole("button", { name: /Back to Top/i })
+    ).toBeVisible();
 
     // Axe WCAG 2.2 AA across all PRT-D sections
     const axe = await new AxeBuilder({ page })

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   CAPABILITY_CATEGORIES,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/homepage-content";
 import type { MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
+import { TechLogoMark } from "./TechLogoMark";
 import styles from "./HomepageSections.module.css";
 
 interface CapabilitiesSectionProps {
@@ -14,14 +16,14 @@ interface CapabilitiesSectionProps {
 }
 
 /**
- * D-02 Capabilities (Chapter 03 — Engineering Atlas).
- * Implements MOT-15 & MOT-16: all capability names remain visible; selecting or
- * focusing any capability reveals verified project evidence.
+ * D-02 Capabilities (Chapter 03 — Engineering Atlas 2.0).
+ * Implements MOT-15 & MOT-16: recognizable brand & symbolic SVG marks,
+ * visible capability names, and integrated project evidence with case study links.
  */
 export function CapabilitiesSection({ mode }: CapabilitiesSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [selected, setSelected] = useState<CapabilityItem>(
-    CAPABILITY_CATEGORIES[0].items[0]
+    CAPABILITY_CATEGORIES[0].items[4] // React default
   );
 
   useEffect(() => {
@@ -92,20 +94,29 @@ export function CapabilitiesSection({ mode }: CapabilitiesSectionProps) {
                 data-cap-anim="cat"
               >
                 <h3 className={styles.atlasCatTitle}>{category.title}</h3>
-                <div className={styles.atlasItems}>
+                <div className={styles.atlasLogoGrid}>
                   {category.items.map((item) => {
-                    const isActive = selected.name === item.name;
+                    const isActive = selected.id === item.id;
                     return (
                       <button
-                        key={item.name}
+                        key={item.id}
                         type="button"
-                        className={`${isActive ? styles.capBtnActive : styles.capBtn} ic-press`}
+                        className={
+                          isActive
+                            ? styles.atlasLogoTileActive
+                            : styles.atlasLogoTile
+                        }
                         aria-pressed={isActive}
                         onClick={() => setSelected(item)}
                       >
-                        <span>{item.name}</span>
+                        <span className={styles.atlasLogoWrap}>
+                          <TechLogoMark id={item.id} size={28} />
+                        </span>
+                        <span className={styles.atlasLogoName}>
+                          {item.name}
+                        </span>
                         {item.stage === "learning" ? (
-                          <span className={styles.capStageDot}>Learning</span>
+                          <span className={styles.capStageTag}>Learning</span>
                         ) : null}
                       </button>
                     );
@@ -120,16 +131,32 @@ export function CapabilitiesSection({ mode }: CapabilitiesSectionProps) {
             aria-live="polite"
             data-capability-evidence="true"
           >
-            <p className={styles.evidenceBadge}>
-              {selected.stage === "learning"
-                ? "Currently Deepening"
-                : "Demonstrated in Production & Projects"}
-            </p>
-            <h3 className={styles.evidenceTitle}>{selected.name}</h3>
+            <div className={styles.evidenceHeader}>
+              <TechLogoMark id={selected.id} size={34} />
+              <div>
+                <p className={styles.evidenceBadge}>
+                  {selected.stage === "learning"
+                    ? "Learning & Foundations"
+                    : "Demonstrated Capability"}
+                </p>
+                <h3 className={styles.evidenceTitle}>{selected.name}</h3>
+              </div>
+            </div>
             <p className={styles.evidenceText}>{selected.evidence}</p>
             <p className={styles.evidenceProjects}>
-              Verified in: {selected.projects.join(" · ")}
+              Applied in: {selected.projects.join(" · ")}
             </p>
+            {selected.caseStudyHref ? (
+              <Link
+                href={selected.caseStudyHref}
+                className={`${styles.evidenceCaseLink} ic-underline-link`}
+              >
+                <span>Explore Case Study</span>
+                <span className="ic-arrow-shift" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            ) : null}
           </aside>
         </div>
       </div>

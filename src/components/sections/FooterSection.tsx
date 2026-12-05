@@ -1,6 +1,8 @@
 "use client";
 
+import { IdentityWordmark } from "@/components/hero/IdentityWordmark";
 import { M02_SOURCE } from "@/lib/m02-geometry";
+import { HERO_WORDMARK_HORIZONTAL } from "@/lib/hero-identity";
 import { CONTACT_INFO } from "@/lib/homepage-content";
 import type { MotionMode } from "@/motion/policy";
 import styles from "./HomepageSections.module.css";
@@ -11,8 +13,8 @@ interface FooterSectionProps {
 
 /**
  * D-07 Footer (Signature Resolution — MOT-23).
- * Not registered as a numbered chapter. Preserves M02 monogram, social links,
- * Resume, and Back to Top without replaying the hero intro.
+ * Uses the exact approved M02 HR monogram and custom HARDIK RANA SVG wordmark.
+ * Not registered as a numbered chapter.
  */
 export function FooterSection({ mode }: FooterSectionProps) {
   const handleBackToTop = () => {
@@ -25,12 +27,12 @@ export function FooterSection({ mode }: FooterSectionProps) {
   return (
     <footer className={styles.footerRoot} data-portfolio-footer="true">
       <div className={styles.sectionInner}>
-        <div className={styles.footerRow}>
-          <div className={styles.footerBrand}>
+        <div className={styles.footerTopRow}>
+          <div className={styles.footerIdentityBlock}>
             <svg
               viewBox={M02_SOURCE.viewBox}
-              width={38}
-              height={24}
+              width={44}
+              height={28}
               aria-hidden="true"
             >
               <path d={M02_SOURCE.outerPath} fill={M02_SOURCE.fills.ivory} />
@@ -44,14 +46,75 @@ export function FooterSection({ mode }: FooterSectionProps) {
               />
             </svg>
             <div>
-              <p className={styles.footerName}>HARDIK RANA</p>
+              <p className={styles.footerName}>Hardik Rana</p>
               <p className={styles.footerRole}>
-                Full-Stack Developer · Surat, India
+                Full-Stack Developer · Surat, Gujarat, India · Open to full-time
+                &amp; freelance
               </p>
             </div>
           </div>
 
-          <nav className={styles.footerLinks} aria-label="Footer links">
+          <button
+            type="button"
+            className={`${styles.backToTopBtn} ic-press`}
+            onClick={handleBackToTop}
+          >
+            Back to Top ↑
+          </button>
+        </div>
+
+        {/* Monumental Custom HARDIK RANA SVG Wordmark */}
+        <div className={styles.footerWordmarkWrap} data-footer-wordmark="true">
+          <IdentityWordmark
+            model={HERO_WORDMARK_HORIZONTAL}
+            className={styles.footerWordmarkSvg}
+          />
+        </div>
+
+        <div className={styles.footerMetaRow}>
+          <nav
+            className={styles.footerNavGroup}
+            aria-label="Footer homepage navigation"
+          >
+            <a
+              href="#work"
+              className={`${styles.footerLink} ic-underline-link`}
+            >
+              Work
+            </a>
+            <a
+              href="#experience"
+              className={`${styles.footerLink} ic-underline-link`}
+            >
+              Experience
+            </a>
+            <a
+              href="#capabilities"
+              className={`${styles.footerLink} ic-underline-link`}
+            >
+              Capabilities
+            </a>
+            <a
+              href="#about"
+              className={`${styles.footerLink} ic-underline-link`}
+            >
+              About
+            </a>
+            <a
+              href="#contact"
+              className={`${styles.footerLink} ic-underline-link`}
+            >
+              Contact
+            </a>
+          </nav>
+
+          <nav className={styles.footerNavGroup} aria-label="External links">
+            <a
+              href={`mailto:${CONTACT_INFO.email}`}
+              className={`${styles.footerLink} ic-underline-link`}
+            >
+              Email
+            </a>
             <a
               href={CONTACT_INFO.github}
               target="_blank"
@@ -75,19 +138,11 @@ export function FooterSection({ mode }: FooterSectionProps) {
             >
               Resume ↓
             </a>
-            <button
-              type="button"
-              className={`${styles.backToTopBtn} ic-press`}
-              onClick={handleBackToTop}
-            >
-              Back to Top ↑
-            </button>
           </nav>
         </div>
 
         <div className={styles.footerBottom}>
-          © {new Date().getFullYear()} Hardik Rana. Built with Next.js,
-          TypeScript, and GSAP.
+          © {new Date().getFullYear()} Hardik Rana. All rights reserved.
         </div>
       </div>
     </footer>
