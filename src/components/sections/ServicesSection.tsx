@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SERVICE_OFFERINGS, type InquiryPurpose } from "@/lib/homepage-content";
 import type { MotionMode } from "@/motion/policy";
 import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
@@ -11,225 +11,603 @@ interface ServicesSectionProps {
   onInquireService: (purpose: InquiryPurpose, serviceTitle: string) => void;
 }
 
-function ServiceSchematic({ id }: { id: string }) {
+function ServiceIllustration({ id, mode }: { id: string; mode: MotionMode }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || mode === "reduced") return;
+
+    const ctx = gsap.context(() => {
+      const parts = svg.querySelectorAll('[data-srv-part="enter"]');
+      const paths = svg.querySelectorAll<SVGGeometryElement>(
+        '[data-srv-part="draw"]'
+      );
+
+      const tl = gsap.timeline();
+      if (parts.length) {
+        tl.fromTo(
+          parts,
+          { y: 10, opacity: 0, scale: 0.96, transformOrigin: "center center" },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.42,
+            stagger: 0.06,
+            ease: "power3.out",
+          },
+          0
+        );
+      }
+      paths.forEach((p, idx) => {
+        const len = p.getTotalLength();
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        tl.to(
+          p,
+          { strokeDashoffset: 0, duration: 0.48, ease: "power2.out" },
+          0.12 + idx * 0.06
+        );
+      });
+    }, svgRef);
+
+    return () => ctx.revert();
+  }, [id, mode]);
+
   if (id === "frontend-dev") {
     return (
       <svg
-        viewBox="0 0 180 90"
-        className={styles.serviceSvg}
+        ref={svgRef}
+        viewBox="0 0 360 220"
+        className={styles.serviceStageSvg}
         aria-hidden="true"
       >
-        <rect
-          x="12"
-          y="14"
-          width="104"
-          height="62"
-          rx="4"
-          fill="#121412"
+        {/* Desktop Browser Frame */}
+        <g data-srv-part="enter">
+          <rect
+            x="16"
+            y="18"
+            width="236"
+            height="168"
+            rx="8"
+            fill="#111211"
+            stroke="#52554C"
+            strokeWidth="1.4"
+          />
+          <line
+            x1="16"
+            y1="42"
+            x2="252"
+            y2="42"
+            stroke="#2E302B"
+            strokeWidth="1"
+          />
+          <circle cx="30" cy="30" r="3" fill="#C77C70" />
+          <circle cx="42" cy="30" r="3" fill="#D4AD68" />
+          <circle cx="54" cy="30" r="3" fill="#75B99A" />
+          {/* Nav bar */}
+          <rect x="140" y="26" width="30" height="6" rx="3" fill="#3A3D36" />
+          <rect x="178" y="26" width="30" height="6" rx="3" fill="#3A3D36" />
+          <rect x="216" y="26" width="22" height="6" rx="3" fill="#D4AD68" />
+        </g>
+
+        {/* Hero & UI Component Blocks inside Browser */}
+        <g data-srv-part="enter">
+          <rect
+            x="32"
+            y="56"
+            width="124"
+            height="56"
+            rx="5"
+            fill="#181A18"
+            stroke="#789FCB"
+            strokeWidth="1.1"
+          />
+          <line
+            x1="44"
+            y1="72"
+            x2="112"
+            y2="72"
+            stroke="#E6E0D4"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <line
+            x1="44"
+            y1="84"
+            x2="138"
+            y2="84"
+            stroke="#6E7268"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <rect x="44" y="94" width="42" height="10" rx="3" fill="#D4AD68" />
+        </g>
+
+        {/* Code / Component Hierarchy */}
+        <g data-srv-part="enter">
+          <rect
+            x="168"
+            y="56"
+            width="70"
+            height="56"
+            rx="5"
+            fill="#151715"
+            stroke="#3A3D36"
+            strokeWidth="1"
+          />
+          <line
+            x1="178"
+            y1="70"
+            x2="216"
+            y2="70"
+            stroke="#75B99A"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <line
+            x1="184"
+            y1="82"
+            x2="226"
+            y2="82"
+            stroke="#789FCB"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <line
+            x1="184"
+            y1="94"
+            x2="210"
+            y2="94"
+            stroke="#8D80B5"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* Bottom Cards */}
+        <g data-srv-part="enter">
+          <rect
+            x="32"
+            y="124"
+            width="96"
+            height="46"
+            rx="5"
+            fill="#161816"
+            stroke="#2E302B"
+            strokeWidth="1"
+          />
+          <rect
+            x="140"
+            y="124"
+            width="98"
+            height="46"
+            rx="5"
+            fill="#161816"
+            stroke="#2E302B"
+            strokeWidth="1"
+          />
+        </g>
+
+        {/* Responsive Adaptation Connector */}
+        <path
+          data-srv-part="draw"
+          d="M 252 108 L 274 108"
+          fill="none"
           stroke="#D4AD68"
-          strokeWidth="1.2"
-        />
-        <line
-          x1="22"
-          y1="28"
-          x2="72"
-          y2="28"
-          stroke="#E6E0D4"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <line
-          x1="22"
-          y1="38"
-          x2="96"
-          y2="38"
-          stroke="#6E7268"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <rect
-          x="22"
-          y="48"
-          width="38"
-          height="18"
-          rx="2"
-          fill="rgba(212,173,104,0.16)"
-          stroke="#D4AD68"
-          strokeWidth="1"
-        />
-        <rect
-          x="128"
-          y="24"
-          width="40"
-          height="52"
-          rx="4"
-          fill="#121412"
-          stroke="#789FCB"
-          strokeWidth="1.2"
-        />
-        <line
-          x1="136"
-          y1="38"
-          x2="160"
-          y2="38"
-          stroke="#789FCB"
           strokeWidth="1.6"
-          strokeLinecap="round"
+          strokeDasharray="4 3"
         />
-        <line
-          x1="136"
-          y1="46"
-          x2="154"
-          y2="46"
-          stroke="#6E7268"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
+
+        {/* Smartphone Adaptation */}
+        <g data-srv-part="enter">
+          <rect
+            x="274"
+            y="48"
+            width="70"
+            height="148"
+            rx="12"
+            fill="#111211"
+            stroke="#D4AD68"
+            strokeWidth="1.4"
+          />
+          <rect x="298" y="56" width="22" height="3" rx="1.5" fill="#3A3D36" />
+          <rect
+            x="284"
+            y="70"
+            width="50"
+            height="36"
+            rx="4"
+            fill="#181A18"
+            stroke="#789FCB"
+            strokeWidth="1"
+          />
+          <line
+            x1="291"
+            y1="82"
+            x2="322"
+            y2="82"
+            stroke="#E6E0D4"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <rect x="291" y="92" width="24" height="7" rx="2" fill="#D4AD68" />
+          <rect
+            x="284"
+            y="116"
+            width="50"
+            height="30"
+            rx="4"
+            fill="#161816"
+            stroke="#2E302B"
+            strokeWidth="1"
+          />
+          <rect
+            x="284"
+            y="154"
+            width="50"
+            height="28"
+            rx="4"
+            fill="#161816"
+            stroke="#2E302B"
+            strokeWidth="1"
+          />
+        </g>
       </svg>
     );
   }
+
   if (id === "backend-dev") {
     return (
       <svg
-        viewBox="0 0 180 90"
-        className={styles.serviceSvg}
+        ref={svgRef}
+        viewBox="0 0 360 220"
+        className={styles.serviceStageSvg}
         aria-hidden="true"
       >
-        <rect
-          x="14"
-          y="30"
-          width="36"
-          height="30"
-          rx="4"
-          fill="#121412"
-          stroke="#789FCB"
-          strokeWidth="1.2"
-        />
-        <rect
-          x="72"
-          y="24"
-          width="40"
-          height="42"
-          rx="4"
-          fill="#121412"
-          stroke="#D4AD68"
-          strokeWidth="1.3"
-        />
-        <ellipse
-          cx="148"
-          cy="34"
-          rx="18"
-          ry="7"
-          fill="#121412"
-          stroke="#75B99A"
-          strokeWidth="1.2"
-        />
+        {/* HTTP Request Capsule */}
+        <g data-srv-part="enter">
+          <rect
+            x="14"
+            y="62"
+            width="68"
+            height="32"
+            rx="16"
+            fill="#151715"
+            stroke="#789FCB"
+            strokeWidth="1.4"
+          />
+          <text
+            x="48"
+            y="82"
+            textAnchor="middle"
+            fill="#E6E0D4"
+            fontSize="10"
+            fontFamily="var(--font-mono)"
+          >
+            HTTP REQ
+          </text>
+        </g>
+
         <path
-          d="M130 34v22c0 4 8 7 18 7s18-3 18-7V34"
+          data-srv-part="draw"
+          d="M 82 78 L 120 78"
+          fill="none"
+          stroke="#789FCB"
+          strokeWidth="1.8"
+        />
+
+        {/* Rounded API Server + Auth & Logic */}
+        <g data-srv-part="enter">
+          <rect
+            x="120"
+            y="36"
+            width="116"
+            height="136"
+            rx="10"
+            fill="#121412"
+            stroke="#D4AD68"
+            strokeWidth="1.5"
+          />
+          <text
+            x="178"
+            y="58"
+            textAnchor="middle"
+            fill="#D4AD68"
+            fontSize="10"
+            fontFamily="var(--font-mono)"
+          >
+            API SERVER
+          </text>
+          <rect
+            x="134"
+            y="72"
+            width="88"
+            height="26"
+            rx="5"
+            fill="#1A1C19"
+            stroke="#52554C"
+            strokeWidth="1"
+          />
+          <text
+            x="178"
+            y="89"
+            textAnchor="middle"
+            fill="#E6E0D4"
+            fontSize="9"
+            fontFamily="var(--font-mono)"
+          >
+            Auth &amp; Validate
+          </text>
+          <rect
+            x="134"
+            y="108"
+            width="88"
+            height="26"
+            rx="5"
+            fill="#1A1C19"
+            stroke="#52554C"
+            strokeWidth="1"
+          />
+          <text
+            x="178"
+            y="125"
+            textAnchor="middle"
+            fill="#E6E0D4"
+            fontSize="9"
+            fontFamily="var(--font-mono)"
+          >
+            Business Logic
+          </text>
+          <circle cx="144" cy="154" r="3.5" fill="#75B99A" />
+          <circle cx="158" cy="154" r="3.5" fill="#D4AD68" />
+        </g>
+
+        <path
+          data-srv-part="draw"
+          d="M 236 96 L 274 96"
           fill="none"
           stroke="#75B99A"
-          strokeWidth="1.2"
+          strokeWidth="1.8"
         />
-        <line
-          x1="50"
-          y1="45"
-          x2="72"
-          y2="45"
-          stroke="#D4AD68"
-          strokeWidth="1.4"
-        />
-        <line
-          x1="112"
-          y1="45"
-          x2="130"
-          y2="45"
+
+        {/* Database Cylinder */}
+        <g data-srv-part="enter">
+          <ellipse
+            cx="312"
+            cy="72"
+            rx="34"
+            ry="12"
+            fill="#1E362B"
+            stroke="#75B99A"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M 278 72 L 278 128 A 34 12 0 0 0 346 128 L 346 72"
+            fill="#14241D"
+            stroke="#75B99A"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M 278 100 A 34 12 0 0 0 346 100"
+            fill="none"
+            stroke="#75B99A"
+            strokeWidth="1.1"
+          />
+          <text
+            x="312"
+            y="162"
+            textAnchor="middle"
+            fill="#75B99A"
+            fontSize="10"
+            fontFamily="var(--font-mono)"
+          >
+            DATABASE
+          </text>
+        </g>
+
+        {/* Return Response Capsule */}
+        <path
+          data-srv-part="draw"
+          d="M 120 144 L 82 144"
+          fill="none"
           stroke="#75B99A"
-          strokeWidth="1.4"
+          strokeWidth="1.8"
         />
+        <g data-srv-part="enter">
+          <rect
+            x="14"
+            y="128"
+            width="68"
+            height="32"
+            rx="16"
+            fill="#151715"
+            stroke="#75B99A"
+            strokeWidth="1.4"
+          />
+          <text
+            x="48"
+            y="148"
+            textAnchor="middle"
+            fill="#75B99A"
+            fontSize="10"
+            fontFamily="var(--font-mono)"
+          >
+            200 OK
+          </text>
+        </g>
       </svg>
     );
   }
+
+  // API Integration
   return (
-    <svg viewBox="0 0 180 90" className={styles.serviceSvg} aria-hidden="true">
-      <circle
-        cx="90"
-        cy="45"
-        r="14"
-        fill="#121412"
-        stroke="#D4AD68"
-        strokeWidth="1.4"
-      />
-      <circle
-        cx="32"
-        cy="24"
-        r="9"
-        fill="#121412"
+    <svg
+      ref={svgRef}
+      viewBox="0 0 360 220"
+      className={styles.serviceStageSvg}
+      aria-hidden="true"
+    >
+      {/* Central Application API */}
+      <g data-srv-part="enter">
+        <rect
+          x="126"
+          y="78"
+          width="108"
+          height="64"
+          rx="10"
+          fill="#121412"
+          stroke="#D4AD68"
+          strokeWidth="1.6"
+        />
+        <text
+          x="180"
+          y="106"
+          textAnchor="middle"
+          fill="#D4AD68"
+          fontSize="10.5"
+          fontFamily="var(--font-mono)"
+        >
+          APP API
+        </text>
+        <text
+          x="180"
+          y="123"
+          textAnchor="middle"
+          fill="#A6A296"
+          fontSize="8.5"
+          fontFamily="var(--font-mono)"
+        >
+          Webhooks &amp; Sync
+        </text>
+      </g>
+
+      {/* Connectors */}
+      <path
+        data-srv-part="draw"
+        d="M 126 96 L 78 54"
+        fill="none"
         stroke="#789FCB"
-        strokeWidth="1.2"
+        strokeWidth="1.5"
       />
-      <circle
-        cx="32"
-        cy="66"
-        r="9"
-        fill="#121412"
+      <path
+        data-srv-part="draw"
+        d="M 126 124 L 78 166"
+        fill="none"
         stroke="#75B99A"
-        strokeWidth="1.2"
+        strokeWidth="1.5"
       />
-      <circle
-        cx="148"
-        cy="24"
-        r="9"
-        fill="#121412"
+      <path
+        data-srv-part="draw"
+        d="M 234 96 L 282 54"
+        fill="none"
         stroke="#8D80B5"
-        strokeWidth="1.2"
+        strokeWidth="1.5"
       />
-      <circle
-        cx="148"
-        cy="66"
-        r="9"
-        fill="#121412"
+      <path
+        data-srv-part="draw"
+        d="M 234 124 L 282 166"
+        fill="none"
         stroke="#70B6BE"
-        strokeWidth="1.2"
+        strokeWidth="1.5"
       />
-      <line
-        x1="41"
-        y1="28"
-        x2="77"
-        y2="40"
-        stroke="#5E6158"
-        strokeWidth="1.2"
-      />
-      <line
-        x1="41"
-        y1="62"
-        x2="77"
-        y2="50"
-        stroke="#5E6158"
-        strokeWidth="1.2"
-      />
-      <line
-        x1="103"
-        y1="40"
-        x2="139"
-        y2="28"
-        stroke="#5E6158"
-        strokeWidth="1.2"
-      />
-      <line
-        x1="103"
-        y1="50"
-        x2="139"
-        y2="62"
-        stroke="#5E6158"
-        strokeWidth="1.2"
-      />
+
+      {/* External Service Categories */}
+      <g data-srv-part="enter">
+        <rect
+          x="14"
+          y="24"
+          width="88"
+          height="36"
+          rx="6"
+          fill="#151715"
+          stroke="#789FCB"
+          strokeWidth="1.2"
+        />
+        <text
+          x="58"
+          y="46"
+          textAnchor="middle"
+          fill="#E6E0D4"
+          fontSize="9.5"
+          fontFamily="var(--font-mono)"
+        >
+          Payments
+        </text>
+      </g>
+      <g data-srv-part="enter">
+        <rect
+          x="14"
+          y="160"
+          width="88"
+          height="36"
+          rx="6"
+          fill="#151715"
+          stroke="#75B99A"
+          strokeWidth="1.2"
+        />
+        <text
+          x="58"
+          y="182"
+          textAnchor="middle"
+          fill="#E6E0D4"
+          fontSize="9.5"
+          fontFamily="var(--font-mono)"
+        >
+          Commerce
+        </text>
+      </g>
+      <g data-srv-part="enter">
+        <rect
+          x="258"
+          y="24"
+          width="88"
+          height="36"
+          rx="6"
+          fill="#151715"
+          stroke="#8D80B5"
+          strokeWidth="1.2"
+        />
+        <text
+          x="302"
+          y="46"
+          textAnchor="middle"
+          fill="#E6E0D4"
+          fontSize="9.5"
+          fontFamily="var(--font-mono)"
+        >
+          AI Services
+        </text>
+      </g>
+      <g data-srv-part="enter">
+        <rect
+          x="258"
+          y="160"
+          width="88"
+          height="36"
+          rx="6"
+          fill="#151715"
+          stroke="#70B6BE"
+          strokeWidth="1.2"
+        />
+        <text
+          x="302"
+          y="182"
+          textAnchor="middle"
+          fill="#E6E0D4"
+          fontSize="9.5"
+          fontFamily="var(--font-mono)"
+        >
+          Financial Data
+        </text>
+      </g>
     </svg>
   );
 }
 
 /**
  * D-03 Services (Chapter 04 — From Requirements to Reality).
- * Implements MOT-17: interactive 3-service editorial selector + spotlight panel.
+ * Implements MOT-17: 3-service editorial selector + substantial GSAP-animated SVG scene.
  */
 export function ServicesSection({
   mode,
@@ -253,8 +631,8 @@ export function ServicesSection({
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: el,
-          start: "top 82%",
-          once: true,
+          start: "top 72%",
+          toggleActions: "play none none reverse",
         },
       });
 
@@ -262,18 +640,19 @@ export function ServicesSection({
         tl.fromTo(
           rule,
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.45, ease: "power3.inOut" },
+          { scaleX: 1, duration: 0.55, ease: "power3.inOut" },
           0
         );
       }
       if (rows.length) {
         tl.fromTo(
           rows,
-          { y: 18, opacity: 0 },
+          { y: 30, scale: 0.985, opacity: 0 },
           {
             y: 0,
+            scale: 1,
             opacity: 1,
-            duration: 0.42,
+            duration: 0.6,
             stagger: 0.08,
             ease: "power3.out",
           },
@@ -334,23 +713,24 @@ export function ServicesSection({
             aria-live="polite"
             data-service-spotlight="true"
           >
-            <div className={styles.serviceSpotlightTop}>
-              <div>
+            <div className={styles.serviceSpotlightBody}>
+              <div className={styles.serviceCopyCol}>
                 <span className={styles.serviceNum}>
                   {activeService.number} · SERVICE
                 </span>
                 <h3 className={styles.serviceTitle}>{activeService.title}</h3>
+                <p className={styles.serviceDesc}>{activeService.summary}</p>
+                <ul className={styles.serviceDeliverables}>
+                  {activeService.deliverables.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
               </div>
-              <ServiceSchematic id={activeService.id} />
+
+              <div className={styles.serviceIllustrationCol}>
+                <ServiceIllustration id={activeService.id} mode={mode} />
+              </div>
             </div>
-
-            <p className={styles.serviceDesc}>{activeService.summary}</p>
-
-            <ul className={styles.serviceDeliverables}>
-              {activeService.deliverables.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
 
             <div className={styles.serviceFooter}>
               <p className={styles.evidenceProjects}>

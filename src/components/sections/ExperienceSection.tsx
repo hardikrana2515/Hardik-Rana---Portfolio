@@ -33,8 +33,8 @@ export function ExperienceSection({ mode }: ExperienceSectionProps) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: el,
-          start: "top 82%",
-          once: true,
+          start: "top 72%",
+          toggleActions: "play none none reverse",
         },
       });
 
@@ -42,15 +42,15 @@ export function ExperienceSection({ mode }: ExperienceSectionProps) {
         tl.fromTo(
           rule,
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.45, ease: "power3.inOut" },
+          { scaleX: 1, duration: 0.55, ease: "power3.inOut" },
           0
         );
       }
       if (chrono) {
         tl.fromTo(
           chrono,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" },
+          { y: 34, scale: 0.985, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.65, ease: "power3.out" },
           0.08
         );
       }

@@ -261,7 +261,7 @@ export function MobileApertureMenu({
       <div className={styles.inner}>
         <div className={styles.topRow}>
           <a
-            href="/prototype/hero#top"
+            href="#top"
             className={styles.brandLink}
             aria-label="Hardik Rana — Home"
             onClick={(e) => {

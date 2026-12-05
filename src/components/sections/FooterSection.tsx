@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { IdentityWordmark } from "@/components/hero/IdentityWordmark";
+import { FooterWaveTerrain } from "@/components/sections/FooterWaveTerrain";
+import { ensureScrollTriggerRegistered, gsap } from "@/motion/scroll-trigger";
 import { M02_SOURCE } from "@/lib/m02-geometry";
 import { HERO_WORDMARK_HORIZONTAL } from "@/lib/hero-identity";
 import { CONTACT_INFO } from "@/lib/homepage-content";
@@ -17,6 +20,38 @@ interface FooterSectionProps {
  * Not registered as a numbered chapter.
  */
 export function FooterSection({ mode }: FooterSectionProps) {
+  const footerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || mode === "reduced") return;
+    ensureScrollTriggerRegistered();
+
+    const ctx = gsap.context(() => {
+      const inner = el.querySelector<HTMLElement>("[data-footer-anim='inner']");
+      if (inner) {
+        gsap.fromTo(
+          inner,
+          { y: 28, opacity: 0, scale: 0.98 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.7,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 78%",
+              toggleActions: "play none none reverse",
+            },
+          }
+        );
+      }
+    }, el);
+
+    return () => ctx.revert();
+  }, [mode]);
+
   const handleBackToTop = () => {
     window.scrollTo({
       top: 0,
@@ -25,8 +60,12 @@ export function FooterSection({ mode }: FooterSectionProps) {
   };
 
   return (
-    <footer className={styles.footerRoot} data-portfolio-footer="true">
-      <div className={styles.sectionInner}>
+    <footer
+      ref={footerRef}
+      className={styles.footerRoot}
+      data-portfolio-footer="true"
+    >
+      <div className={styles.sectionInner} data-footer-anim="inner">
         <div className={styles.footerTopRow}>
           <div className={styles.footerIdentityBlock}>
             <svg
@@ -145,6 +184,8 @@ export function FooterSection({ mode }: FooterSectionProps) {
           © {new Date().getFullYear()} Hardik Rana. All rights reserved.
         </div>
       </div>
+
+      <FooterWaveTerrain mode={mode} />
     </footer>
   );
 }

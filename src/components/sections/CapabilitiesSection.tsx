@@ -38,8 +38,8 @@ export function CapabilitiesSection({ mode }: CapabilitiesSectionProps) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: el,
-          start: "top 82%",
-          once: true,
+          start: "top 72%",
+          toggleActions: "play none none reverse",
         },
       });
 
@@ -47,19 +47,20 @@ export function CapabilitiesSection({ mode }: CapabilitiesSectionProps) {
         tl.fromTo(
           rule,
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.45, ease: "power3.inOut" },
+          { scaleX: 1, duration: 0.55, ease: "power3.inOut" },
           0
         );
       }
       if (cats.length) {
         tl.fromTo(
           cats,
-          { y: 16, opacity: 0 },
+          { y: 30, scale: 0.985, opacity: 0 },
           {
             y: 0,
+            scale: 1,
             opacity: 1,
-            duration: 0.42,
-            stagger: 0.05,
+            duration: 0.6,
+            stagger: 0.06,
             ease: "power3.out",
           },
           0.1
@@ -110,7 +111,7 @@ export function CapabilitiesSection({ mode }: CapabilitiesSectionProps) {
                         onClick={() => setSelected(item)}
                       >
                         <span className={styles.atlasLogoWrap}>
-                          <TechLogoMark id={item.id} size={28} />
+                          <TechLogoMark id={item.id} size={38} />
                         </span>
                         <span className={styles.atlasLogoName}>
                           {item.name}

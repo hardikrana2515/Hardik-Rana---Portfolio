@@ -295,7 +295,7 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
           data-work-reveal="topnav"
         >
           <Link
-            href={`/prototype/hero#${project.id}`}
+            href={`/#${project.id}`}
             className={`${styles.backLink} ic-underline-link`}
             onClick={() => {
               try {
@@ -632,7 +632,7 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
 
           <div className={styles.bottomRow}>
             <Link
-              href={`/prototype/hero#${project.id}`}
+              href={`/#${project.id}`}
               className={`${styles.backLink} ic-underline-link`}
               onClick={() => {
                 try {

@@ -24,8 +24,8 @@ interface FieldErrors {
 
 /**
  * D-06 Contact (Chapter 07 — The Final Invitation).
- * Implements MOT-21 & MOT-22: LET'S CONNECT. monumental typography,
- * underline-based editorial inputs, draft preservation, and honest prototype status.
+ * Organized into 01 Your details, 02 Inquiry purpose (native radio group),
+ * and 03 Your message. Preserves visitor-entered draft across service handoffs.
  */
 export function ContactSection({
   mode,
@@ -37,8 +37,13 @@ export function ContactSection({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [botcheck, setBotcheck] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [submittedLocal, setSubmittedLocal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -54,7 +59,7 @@ export function ContactSection({
         scrollTrigger: {
           trigger: el,
           start: "top 85%",
-          once: true,
+          toggleActions: "play none none reverse",
         },
       });
 
@@ -87,8 +92,10 @@ export function ContactSection({
     return () => ctx.revert();
   }, [mode]);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const nextErrors: FieldErrors = {};
 
     if (!name.trim()) {
@@ -103,11 +110,85 @@ export function ContactSection({
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      setSubmittedLocal(false);
+      setSubmitStatus(null);
       return;
     }
 
-    setSubmittedLocal(true);
+    if (botcheck) {
+      return;
+    }
+
+    const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY?.trim();
+    if (!accessKey) {
+      setSubmitStatus({
+        type: "error",
+        text: "Contact form is not configured yet (missing access key).",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitStatus(null);
+
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: accessKey,
+          name: name.trim(),
+          email: email.trim(),
+          replyto: email.trim(),
+          subject: `Portfolio Inquiry (${purpose}) from ${name.trim()}`,
+          purpose,
+          message: message.trim(),
+          botcheck: false,
+        }),
+      });
+
+      const data = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        message?: string;
+      } | null;
+
+      if (response.status === 429) {
+        setSubmitStatus({
+          type: "error",
+          text: "Submission limit reached. Please try again later or email me directly.",
+        });
+        return;
+      }
+
+      if (response.ok && data?.success) {
+        setSubmitStatus({
+          type: "success",
+          text:
+            data.message ||
+            `Inquiry submitted for ${purpose}. Thank you for reaching out.`,
+        });
+        setName("");
+        setEmail("");
+        setMessage("");
+        setErrors({});
+      } else {
+        setSubmitStatus({
+          type: "error",
+          text:
+            data?.message ||
+            "Unable to submit your inquiry right now. Please try again or use direct email.",
+        });
+      }
+    } catch {
+      setSubmitStatus({
+        type: "error",
+        text: "Network error while sending your inquiry. Please check your connection or use direct email.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -147,121 +228,165 @@ export function ContactSection({
             noValidate
             aria-label="Contact inquiry form"
           >
-            <div className={styles.fieldRowTwo}>
-              <div className={styles.fieldGroup}>
-                <label htmlFor="contact-name" className={styles.fieldLabel}>
-                  Name
-                </label>
-                <input
-                  id="contact-name"
-                  name="name"
-                  type="text"
-                  className={styles.fieldUnderlineInput}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  aria-invalid={Boolean(errors.name)}
-                  aria-describedby={
-                    errors.name ? "contact-name-err" : undefined
-                  }
-                  placeholder="Your name"
-                />
-                {errors.name ? (
-                  <p id="contact-name-err" className={styles.fieldError}>
-                    {errors.name}
-                  </p>
-                ) : null}
-              </div>
+            <fieldset className={styles.formSection}>
+              <legend className={styles.formSectionLegend}>
+                01 — Your details
+              </legend>
+              <div className={styles.fieldRowTwo}>
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="contact-name" className={styles.fieldLabel}>
+                    Name
+                  </label>
+                  <input
+                    id="contact-name"
+                    name="name"
+                    type="text"
+                    className={styles.fieldUnderlineInput}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={
+                      errors.name ? "contact-name-err" : undefined
+                    }
+                    placeholder="Your name"
+                  />
+                  {errors.name ? (
+                    <p id="contact-name-err" className={styles.fieldError}>
+                      {errors.name}
+                    </p>
+                  ) : null}
+                </div>
 
-              <div className={styles.fieldGroup}>
-                <label htmlFor="contact-email" className={styles.fieldLabel}>
-                  Email
-                </label>
-                <input
-                  id="contact-email"
-                  name="email"
-                  type="email"
-                  className={styles.fieldUnderlineInput}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  aria-invalid={Boolean(errors.email)}
-                  aria-describedby={
-                    errors.email ? "contact-email-err" : undefined
-                  }
-                  placeholder="you@company.com"
-                />
-                {errors.email ? (
-                  <p id="contact-email-err" className={styles.fieldError}>
-                    {errors.email}
-                  </p>
-                ) : null}
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="contact-email" className={styles.fieldLabel}>
+                    Email
+                  </label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    className={styles.fieldUnderlineInput}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={
+                      errors.email ? "contact-email-err" : undefined
+                    }
+                    placeholder="you@company.com"
+                  />
+                  {errors.email ? (
+                    <p id="contact-email-err" className={styles.fieldError}>
+                      {errors.email}
+                    </p>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            </fieldset>
 
-            <div className={styles.fieldGroup}>
-              <label htmlFor="contact-purpose" className={styles.fieldLabel}>
-                Purpose
-              </label>
-              <select
-                id="contact-purpose"
-                name="purpose"
-                className={styles.fieldUnderlineSelect}
-                value={purpose}
-                onChange={(e) =>
-                  onPurposeChange(e.target.value as InquiryPurpose)
-                }
+            <fieldset className={styles.formSection}>
+              <legend className={styles.formSectionLegend}>
+                02 — Inquiry purpose
+              </legend>
+              <div
+                className={styles.purposeRadioGrid}
+                role="radiogroup"
+                aria-label="Inquiry purpose"
               >
-                {INQUIRY_PURPOSES.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
+                {INQUIRY_PURPOSES.map((opt) => {
+                  const checked = purpose === opt;
+                  return (
+                    <label
+                      key={opt}
+                      className={
+                        checked
+                          ? styles.purposeOptionActive
+                          : styles.purposeOption
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name="purpose"
+                        value={opt}
+                        checked={checked}
+                        onChange={() => onPurposeChange(opt)}
+                        className={styles.purposeRadioInput}
+                      />
+                      <span>{opt}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
 
-            <div className={styles.fieldGroup}>
-              <label htmlFor="contact-message" className={styles.fieldLabel}>
-                Message
-              </label>
-              <textarea
-                id="contact-message"
-                name="message"
-                rows={3}
-                className={styles.fieldUnderlineTextarea}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                aria-invalid={Boolean(errors.message)}
-                aria-describedby={
-                  errors.message ? "contact-message-err" : undefined
-                }
-                placeholder="Tell me about the role, project, or collaboration..."
-              />
-              {errors.message ? (
-                <p id="contact-message-err" className={styles.fieldError}>
-                  {errors.message}
-                </p>
-              ) : null}
-            </div>
+            <fieldset className={styles.formSection}>
+              <legend className={styles.formSectionLegend}>
+                03 — Your message
+              </legend>
+              <div className={styles.fieldGroup}>
+                <label htmlFor="contact-message" className={styles.fieldLabel}>
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  rows={3}
+                  className={styles.fieldUnderlineTextarea}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={
+                    errors.message ? "contact-message-err" : undefined
+                  }
+                  placeholder="Tell me about the role, project, or collaboration..."
+                />
+                {errors.message ? (
+                  <p id="contact-message-err" className={styles.fieldError}>
+                    {errors.message}
+                  </p>
+                ) : null}
+              </div>
+            </fieldset>
 
-            <button type="submit" className={`${styles.submitBtn} ic-press`}>
-              Preview Inquiry
+            <input
+              type="checkbox"
+              name="botcheck"
+              checked={botcheck}
+              onChange={(e) => setBotcheck(e.target.checked)}
+              style={{ display: "none" }}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+            />
+
+            <button
+              type="submit"
+              className={`${styles.submitBtn} ic-press`}
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? "Sending Inquiry..." : "Send Inquiry"}
             </button>
 
-            {submittedLocal ? (
+            {submitStatus ? (
               <p
                 className={styles.prototypeNotice}
                 role="status"
-                data-contact-prototype-status="true"
+                aria-live="polite"
+                data-contact-status={submitStatus.type}
               >
-                Local prototype mode: form validation passed for{" "}
-                <strong>{purpose}</strong>, and no email was sent. For live
-                inquiries, write directly to{" "}
-                <a
-                  href={`mailto:${CONTACT_INFO.email}`}
-                  className={styles.directLink}
-                >
-                  {CONTACT_INFO.email}
-                </a>
-                .
+                {submitStatus.text}{" "}
+                {submitStatus.type === "error" ? (
+                  <>
+                    You can also write directly to{" "}
+                    <a
+                      href={`mailto:${CONTACT_INFO.email}`}
+                      className={styles.directLink}
+                    >
+                      {CONTACT_INFO.email}
+                    </a>
+                    .
+                  </>
+                ) : null}
               </p>
             ) : null}
           </form>

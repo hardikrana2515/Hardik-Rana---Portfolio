@@ -6,7 +6,7 @@ test.describe("PRT-D Final Creative Refinement & Content Verification", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/prototype/hero");
+    await page.goto("/");
 
     // Experience + 4 third-party platforms
     const exp = page.locator('[data-chapter-section="experience"]');
@@ -38,9 +38,9 @@ test.describe("PRT-D Final Creative Refinement & Content Verification", () => {
     await srv.getByRole("tab", { name: /API Integration/i }).click();
     await srv.getByRole("button", { name: /Inquire/i }).click();
 
-    await expect(page.locator("#contact-purpose")).toHaveValue(
-      "Professional collaboration"
-    );
+    await expect(
+      page.getByRole("radio", { name: "Professional collaboration" })
+    ).toBeChecked();
     await expect(page.locator("#contact-name")).toHaveValue("Recruiter Draft");
     await expect(page.locator("#contact-message")).toHaveValue(
       "Existing draft message that must not be overwritten."
@@ -60,7 +60,7 @@ test.describe("PRT-D Final Creative Refinement & Content Verification", () => {
     await expect(edu).toContainText("2020");
     await expect(edu).toContainText("2022");
     await expect(edu).toContainText("2026");
-    await expect(edu).toContainText("Completed");
+    await expect(edu).not.toContainText("Completed");
     await expect(edu).toContainText("CGPA: 8.02/10");
     await expect(edu).not.toContainText("Smart India Hackathon");
 
@@ -68,14 +68,22 @@ test.describe("PRT-D Final Creative Refinement & Content Verification", () => {
     await contact.scrollIntoViewIfNeeded();
     await expect(contact).toContainText("LET'S CONNECT.");
     await page.locator("#contact-email").fill("invalid-email");
-    await contact.getByRole("button", { name: "Preview Inquiry" }).click();
+    await contact.getByRole("button", { name: "Send Inquiry" }).click();
     await expect(page.locator("#contact-email-err")).toBeVisible();
 
+    await page.route("https://api.web3forms.com/submit", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          message: "Form submitted successfully",
+        }),
+      });
+    });
     await page.locator("#contact-email").fill("recruiter@example.com");
-    await contact.getByRole("button", { name: "Preview Inquiry" }).click();
-    await expect(
-      contact.locator('[data-contact-prototype-status="true"]')
-    ).toContainText("no email was sent");
+    await contact.getByRole("button", { name: "Send Inquiry" }).click();
+    await expect(contact.locator("[data-contact-status]")).toBeVisible();
 
     // Monumental Footer (M02 + custom HARDIK RANA SVG wordmark + Back to Top)
     const footer = page.locator('[data-portfolio-footer="true"]');
@@ -106,7 +114,7 @@ test.describe("PRT-D Final Creative Refinement & Content Verification", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/prototype/hero");
+    await page.goto("/");
 
     const overflow = await page.evaluate(
       () =>

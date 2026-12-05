@@ -33,8 +33,8 @@ export function AboutSection({ mode, onContactClick }: AboutSectionProps) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: el,
-          start: "top 82%",
-          once: true,
+          start: "top 72%",
+          toggleActions: "play none none reverse",
         },
       });
 
@@ -42,7 +42,7 @@ export function AboutSection({ mode, onContactClick }: AboutSectionProps) {
         tl.fromTo(
           rule,
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.45, ease: "power3.inOut" },
+          { scaleX: 1, duration: 0.55, ease: "power3.inOut" },
           0
         );
       }
