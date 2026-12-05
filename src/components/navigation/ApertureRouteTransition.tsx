@@ -32,16 +32,16 @@ function getTransitionMeta(fromPath: string, toPath: string): TransitionMeta {
         ? `CASE EXCHANGE · ${info.num}`
         : `CASE STUDY · ${info.num}`,
       label: info.name,
-      outDur: fromWork ? 0.34 : 0.42,
-      inDur: fromWork ? 0.38 : 0.46,
+      outDur: fromWork ? 0.42 : 0.48,
+      inDur: fromWork ? 0.48 : 0.55,
     };
   }
 
   return {
     eyebrow: "RETURNING",
     label: "PORTFOLIO",
-    outDur: 0.3,
-    inDur: 0.34,
+    outDur: 0.38,
+    inDur: 0.46,
   };
 }
 
@@ -139,14 +139,18 @@ export function ApertureRouteTransition() {
     }
   };
 
-  // Detect route completion when pathname changes
+  // Detect route completion when pathname changes; hold briefly behind closed
+  // curtain so scroll restoration settles before the aperture opens.
   useEffect(() => {
     if (!isTransitioningRef.current) return;
     if (
       pendingPathRef.current &&
       pathname === pendingPathRef.current.split("#")[0]
     ) {
-      openAperture(activeMetaRef.current.inDur);
+      const openTimer = window.setTimeout(() => {
+        openAperture(activeMetaRef.current.inDur);
+      }, 160);
+      return () => window.clearTimeout(openTimer);
     }
   }, [pathname]);
 

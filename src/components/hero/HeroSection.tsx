@@ -18,7 +18,6 @@ import {
   type HeroMotionStateReport,
 } from "./HeroMotionController";
 import { HeroPortrait } from "./HeroPortrait";
-import { HeroProjectIndex } from "./HeroProjectIndex";
 import { HeroTypography } from "./HeroTypography";
 import { IdentityWordmark } from "./IdentityWordmark";
 import styles from "./HeroSection.module.css";
@@ -107,22 +106,12 @@ export function HeroSection({
               metaClassName={styles.metaLine}
               statementClassName={styles.statement}
             />
-            <HeroActions
-              className={styles.actionsRow}
-              primaryClassName={styles.primaryAction}
-              magneticInnerClassName={styles.magneticInner}
-              secondaryClassName={styles.secondaryAction}
-            />
           </div>
-
-          <HeroProjectIndex
-            className={styles.projectIndex}
-            headingClassName={styles.indexHeading}
-            listClassName={styles.indexList}
-            itemClassName={styles.indexItem}
-            indexClassName={styles.indexNumber}
-            titleClassName={styles.indexTitle}
-            disciplineClassName={styles.indexDiscipline}
+          <HeroActions
+            className={styles.actionsRow}
+            primaryClassName={styles.primaryAction}
+            magneticInnerClassName={styles.magneticInner}
+            secondaryClassName={styles.secondaryAction}
           />
         </div>
       </div>

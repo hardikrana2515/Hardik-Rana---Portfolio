@@ -288,32 +288,33 @@ export function SelectedWorkExhibition({
   ]);
 
   const scrollToProject = useCallback(
-    (projectId: ExhibitionId) => {
+    (projectId: ExhibitionId, instant = false) => {
+      const behavior: ScrollBehavior = instant ? "auto" : "smooth";
       const st = scrollTriggerRef.current;
       if (usePinnedDesktop && st) {
         const targetProgress = HOLD_PROGRESS_TARGETS[projectId] ?? 0.14;
         const targetY = st.start + (st.end - st.start) * targetProgress;
-        window.scrollTo({ top: targetY, behavior: "smooth" });
+        window.scrollTo({ top: targetY, behavior });
         return;
       }
 
       const cardEl = document.getElementById(projectId);
       if (cardEl) {
-        cardEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        cardEl.scrollIntoView({ behavior, block: "start" });
       }
     },
     [usePinnedDesktop]
   );
 
   useEffect(() => {
-    registerScrollToProject?.(scrollToProject);
+    registerScrollToProject?.((id) => scrollToProject(id, false));
   }, [registerScrollToProject, scrollToProject]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const hash = window.location.hash.replace("#", "") as ExhibitionId;
     if (WORK_PROJECTS_ORDER.includes(hash)) {
-      const timer = window.setTimeout(() => scrollToProject(hash), 80);
+      const timer = window.setTimeout(() => scrollToProject(hash, true), 50);
       return () => window.clearTimeout(timer);
     }
   }, [scrollToProject]);
