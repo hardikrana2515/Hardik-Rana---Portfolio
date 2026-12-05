@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 70" width="110" height="70">
-  <rect width="110" height="70" rx="8" fill="#090A09" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="10" fill="#090A09" />
+  <!-- H -->
+  <rect x="10" y="16" width="7" height="32" fill="#E6E1D6" />
+  <rect x="25" y="16" width="7" height="32" fill="#E6E1D6" />
+  <rect x="17" y="29" width="8" height="6" fill="#C7A66B" />
+  <!-- R -->
   <path
-    d="M16 14 H28 V30 H44 V14 H58 C76 14 86 22 86 35 C86 45 80 51 69 54 L91 56 H76 L58 56 H44 V39 H28 V56 H16 Z"
+    d="M36 16 H48 C53 16 56 19 56 24.5 C56 28.8 53.6 31.6 49.8 32.5 L56.5 48 H49 L43 33.5 H42 V48 H36 Z M42 21.5 V28.5 H47.2 C49.4 28.5 50.6 27.1 50.6 25 C50.6 22.9 49.4 21.5 47.2 21.5 Z"
     fill="#E6E1D6"
   />
-  <path
-    d="M58 24 H56 V46 H58 C68 46 74 42 74 35 C74 28 68 24 58 24 Z"
-    fill="#090A09"
-  />
-  <rect x="28" y="32" width="16" height="5" fill="#C7A66B" />
 </svg>
