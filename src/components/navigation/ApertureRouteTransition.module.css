@@ -1,0 +1,79 @@
+.apertureOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bladeTop,
+.bladeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background-color: #090a09;
+  will-change: transform;
+}
+
+.bladeTop {
+  top: 0;
+  border-bottom: 1px solid rgba(199, 166, 107, 0.22);
+}
+
+.bladeBottom {
+  bottom: 0;
+  border-top: 1px solid rgba(199, 166, 107, 0.22);
+}
+
+.brassSeam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(199, 166, 107, 0.85) 20%,
+    #e6e0d4 50%,
+    rgba(199, 166, 107, 0.85) 80%,
+    transparent 100%
+  );
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.centerCue {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 1.5rem;
+  background-color: #090a09;
+  border: 1px solid rgba(199, 166, 107, 0.4);
+  will-change: transform, opacity;
+}
+
+.cueEyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.cueLabel {
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}

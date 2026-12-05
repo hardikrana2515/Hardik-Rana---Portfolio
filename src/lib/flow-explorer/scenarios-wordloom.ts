@@ -78,7 +78,7 @@ const WORDLOOM_EDGES: FlowEdgeDefinition[] = [
     fromId: "author",
     toId: "express",
     kind: "request",
-    pathD: "M 188 194 L 356 194",
+    pathD: "M 176 196 L 372 196",
     label: "POST /notes/create",
   },
   {
@@ -86,7 +86,7 @@ const WORDLOOM_EDGES: FlowEdgeDefinition[] = [
     fromId: "express",
     toId: "author",
     kind: "response",
-    pathD: "M 356 216 L 188 216",
+    pathD: "M 372 216 L 176 216",
     label: "201 Published",
   },
   {
@@ -94,7 +94,7 @@ const WORDLOOM_EDGES: FlowEdgeDefinition[] = [
     fromId: "express",
     toId: "cloudinary",
     kind: "conditional",
-    pathD: "M 420 140 L 420 104 Q 420 88 436 88 L 675 88",
+    pathD: "M 420 156 L 420 104 Q 420 88 436 88 L 686 88",
     label: "Cover Image",
   },
   {
@@ -102,7 +102,7 @@ const WORDLOOM_EDGES: FlowEdgeDefinition[] = [
     fromId: "express",
     toId: "mongodb",
     kind: "bidirectional",
-    pathD: "M 420 278 L 420 309 Q 420 325 436 325 L 675 325",
+    pathD: "M 420 282 L 420 309 Q 420 325 436 325 L 692 325",
     label: "Note.create",
   },
   {
@@ -110,7 +110,7 @@ const WORDLOOM_EDGES: FlowEdgeDefinition[] = [
     fromId: "author",
     toId: "document",
     kind: "response",
-    pathD: "M 162 266 Q 178 326 212 335",
+    pathD: "M 158 258 Q 178 326 216 335",
     label: "GET /notes (PAGE_SIZE = 9)",
   },
 ];

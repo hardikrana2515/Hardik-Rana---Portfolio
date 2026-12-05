@@ -449,35 +449,33 @@ export function IsometricNodeArt({
             { dy: -2, part: "layer-2" },
             { dy: -18, part: "layer-3" },
           ].map(({ dy, part }, idx) => (
-            <g
-              key={part}
-              data-node-part={part}
-              transform={`translate(0, ${dy})`}
-            >
-              <ellipse
-                cx="0"
-                cy="12"
-                rx="38"
-                ry="15"
-                fill={p.right}
-                stroke={p.stroke}
-                strokeWidth={1}
-              />
-              <path
-                d="M -38,0 L -38,12 A 38,15 0 0,0 38,12 L 38,0 Z"
-                fill={p.left}
-                stroke={p.stroke}
-                strokeWidth={1}
-              />
-              <ellipse
-                cx="0"
-                cy="0"
-                rx="38"
-                ry="15"
-                fill={p.top}
-                stroke={p.stroke}
-                strokeWidth={idx === 2 ? 1.35 : 1}
-              />
+            <g key={part} transform={`translate(0, ${dy})`}>
+              <g data-node-part={part}>
+                <ellipse
+                  cx="0"
+                  cy="12"
+                  rx="38"
+                  ry="15"
+                  fill={p.right}
+                  stroke={p.stroke}
+                  strokeWidth={1}
+                />
+                <path
+                  d="M -38,0 L -38,12 A 38,15 0 0,0 38,12 L 38,0 Z"
+                  fill={p.left}
+                  stroke={p.stroke}
+                  strokeWidth={1}
+                />
+                <ellipse
+                  cx="0"
+                  cy="0"
+                  rx="38"
+                  ry="15"
+                  fill={p.top}
+                  stroke={p.stroke}
+                  strokeWidth={idx === 2 ? 1.35 : 1}
+                />
+              </g>
             </g>
           ))}
           <ellipse
@@ -490,7 +488,7 @@ export function IsometricNodeArt({
             stroke={p.led}
             strokeWidth={1.35}
           />
-          <circle data-node-part="led" cx="22" cy="14" r="2.5" fill={p.led} />
+          <circle data-node-part="led" cx="22" cy="-4" r="2.5" fill={p.led} />
         </g>
       );
 

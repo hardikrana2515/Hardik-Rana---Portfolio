@@ -78,7 +78,7 @@ const TALKYY_EDGES: FlowEdgeDefinition[] = [
     fromId: "sender",
     toId: "crypto",
     kind: "bidirectional",
-    pathD: "M 162 234 Q 250 332 385 332",
+    pathD: "M 155 222 Q 225 332 396 332",
     label: "Encrypt Payload",
   },
   {
@@ -86,7 +86,7 @@ const TALKYY_EDGES: FlowEdgeDefinition[] = [
     fromId: "sender",
     toId: "express",
     kind: "request",
-    pathD: "M 182 170 L 382 152",
+    pathD: "M 172 172 L 398 152",
     label: "HTTP POST",
   },
   {
@@ -94,7 +94,7 @@ const TALKYY_EDGES: FlowEdgeDefinition[] = [
     fromId: "express",
     toId: "mongodb",
     kind: "bidirectional",
-    pathD: "M 498 128 L 592 92",
+    pathD: "M 490 132 L 608 88",
     label: "Message.create",
   },
   {
@@ -102,7 +102,7 @@ const TALKYY_EDGES: FlowEdgeDefinition[] = [
     fromId: "express",
     toId: "recipient",
     kind: "response",
-    pathD: "M 508 145 L 722 168",
+    pathD: "M 494 146 L 730 168",
     label: "Socket.IO Broadcast",
   },
   {
@@ -110,7 +110,7 @@ const TALKYY_EDGES: FlowEdgeDefinition[] = [
     fromId: "recipient",
     toId: "express",
     kind: "request",
-    pathD: "M 722 186 L 508 164",
+    pathD: "M 730 186 L 494 164",
     label: "messages read",
   },
   {
@@ -118,7 +118,7 @@ const TALKYY_EDGES: FlowEdgeDefinition[] = [
     fromId: "recipient",
     toId: "crypto",
     kind: "bidirectional",
-    pathD: "M 738 234 Q 645 332 505 332",
+    pathD: "M 744 222 Q 665 332 496 332",
     label: "HMAC + Decrypt",
   },
 ];

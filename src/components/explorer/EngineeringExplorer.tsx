@@ -80,7 +80,7 @@ export function EngineeringExplorer({
   // Deterministic playback timer (auto-pauses at final stage)
   useEffect(() => {
     if (!isPlaying) return;
-    const delayMs = motionMode === "reduced" ? 1200 : 2100;
+    const delayMs = motionMode === "reduced" ? 1600 : 3200;
     const timer = window.setTimeout(() => {
       setStepIndex((prev) => {
         if (prev >= journey.steps.length - 1) {

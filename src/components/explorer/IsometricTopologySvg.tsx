@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import type {
   FlowScenarioDefinition,
@@ -162,12 +162,13 @@ export function IsometricTopologySvg({
   const uid = useId().replace(/:/g, "");
   const glowFilterId = `${uid}-glow`;
   const arrowId = `${uid}-arrow`;
+  const arrowRevId = `${uid}-arrow-rev`;
   const haloId = `${uid}-halo`;
 
   const svgRef = useRef<SVGSVGElement>(null);
   const packetGroupRef = useRef<SVGGElement>(null);
+  const packetDirArrowRef = useRef<SVGPathElement>(null);
   const arrivalRingRef = useRef<SVGEllipseElement>(null);
-  const masterTlRef = useRef<gsap.core.Timeline | null>(null);
 
   const { snapshot } = step;
   const stageAccent = getPacketAccentColor(step);
@@ -178,14 +179,14 @@ export function IsometricTopologySvg({
     ? getFamilyAccentColor(processingNode.family)
     : stageAccent;
 
-  // Event-driven GSAP choreography: Prepare -> Depart -> Traverse -> Arrive -> Component Process
-  useEffect(() => {
+  // Synchronous pre-paint GSAP choreography (eliminates start flicker)
+  // Prepare -> Depart -> Traverse with direction arrow -> Arrive -> Component Process
+  useLayoutEffect(() => {
     const svg = svgRef.current;
     const packetEl = packetGroupRef.current;
+    const dirArrowEl = packetDirArrowRef.current;
     const ringEl = arrivalRingRef.current;
     if (!svg || !packetEl) return;
-
-    masterTlRef.current?.kill();
 
     const activePath = svg.querySelector<SVGPathElement>(
       `path[data-edge-id="${step.edgeId}"]`
@@ -200,145 +201,164 @@ export function IsometricTopologySvg({
       const dist = isForward ? clamped * totalLen : (1 - clamped) * totalLen;
       const pt = activePath.getPointAtLength(dist);
       el.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
+
+      if (dirArrowEl) {
+        const delta = isForward ? 2 : -2;
+        const ahead = activePath.getPointAtLength(
+          Math.max(0, Math.min(totalLen, dist + delta))
+        );
+        const angle =
+          (Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180) / Math.PI;
+        dirArrowEl.setAttribute(
+          "transform",
+          `translate(48, 0) rotate(${angle})`
+        );
+      }
     };
 
-    if (motionMode === "reduced") {
-      placeAt(packetEl, 0.5);
-      gsap.set(packetEl, { opacity: 1, scale: 1 });
-      return;
-    }
+    const ctx = gsap.context(() => {
+      if (motionMode === "reduced") {
+        placeAt(packetEl, 0.5);
+        gsap.set(packetEl, { opacity: 1, scale: 1 });
+        return;
+      }
 
-    const tl = gsap.timeline();
-    masterTlRef.current = tl;
+      const tl = gsap.timeline();
 
-    // 1. Edge draw-on reveal
-    const highlightPath = svg.querySelector<SVGPathElement>(
-      `path[data-edge-highlight="${step.edgeId}"]`
-    );
-    if (highlightPath) {
-      const len = highlightPath.getTotalLength();
+      // 1. Edge draw-on reveal (slower, readable pace)
+      const highlightPath = svg.querySelector<SVGPathElement>(
+        `path[data-edge-highlight="${step.edgeId}"]`
+      );
+      if (highlightPath) {
+        const len = highlightPath.getTotalLength();
+        gsap.set(highlightPath, {
+          strokeDasharray: len,
+          strokeDashoffset: len,
+        });
+        tl.to(
+          highlightPath,
+          {
+            strokeDashoffset: 0,
+            duration: motionMode === "adaptive" ? 0.55 : 0.85,
+            ease: "power2.out",
+          },
+          0
+        );
+      }
+
+      // 2. Packet preparation + smooth slow traversal along path
+      const travelDur = motionMode === "adaptive" ? 0.8 : 1.25;
+      const proxy = { t: 0.08 };
+      placeAt(packetEl, 0.08);
+
       tl.fromTo(
-        highlightPath,
-        { strokeDasharray: len, strokeDashoffset: len },
-        {
-          strokeDashoffset: 0,
-          duration: motionMode === "adaptive" ? 0.35 : 0.55,
-          ease: "power2.out",
-        },
+        packetEl,
+        { opacity: 0, scale: 0.86 },
+        { opacity: 1, scale: 1, duration: 0.24, ease: "power2.out" },
         0
-      );
-    }
-
-    // 2. Packet preparation + traversal along path
-    const travelDur = motionMode === "adaptive" ? 0.52 : 0.78;
-    const proxy = { t: 0.08 };
-    placeAt(packetEl, 0.08);
-
-    tl.fromTo(
-      packetEl,
-      { opacity: 0, scale: 0.8 },
-      { opacity: 1, scale: 1, duration: 0.18, ease: "back.out(1.4)" },
-      0
-    ).to(
-      proxy,
-      {
-        t: 0.78,
-        duration: travelDur,
-        ease: "power2.inOut",
-        onUpdate: () => placeAt(packetEl, proxy.t),
-      },
-      0.08
-    );
-
-    // 3. Arrival pulse ring + component-specific infrastructure processing
-    const arriveAt = 0.08 + travelDur;
-    if (ringEl) {
-      tl.fromTo(
-        ringEl,
-        { attr: { rx: 46, ry: 16 }, opacity: 0.9 },
+      ).to(
+        proxy,
         {
-          attr: { rx: 72, ry: 25 },
-          opacity: 0,
-          duration: 0.65,
-          ease: "power2.out",
+          t: 0.76,
+          duration: travelDur,
+          ease: "power1.inOut",
+          onUpdate: () => placeAt(packetEl, proxy.t),
         },
-        arriveAt
+        0.14
       );
-    }
 
-    const destGroup = svg.querySelector<SVGGElement>(
-      `g[data-node-id="${snapshot.processingNodeId}"]`
-    );
-    if (destGroup) {
-      const layers = destGroup.querySelectorAll<SVGElement>(
-        '[data-node-part^="layer-"]'
-      );
-      const core = destGroup.querySelector<SVGElement>(
-        '[data-node-part="core"]'
-      );
-      const screen = destGroup.querySelector<SVGElement>(
-        '[data-node-part="screen"]'
-      );
-      const led = destGroup.querySelector<SVGElement>('[data-node-part="led"]');
-
-      if (layers.length > 0) {
+      // 3. Arrival pulse ring + component-specific infrastructure processing
+      const arriveAt = 0.14 + travelDur;
+      if (ringEl) {
         tl.fromTo(
-          layers,
-          { y: 0 },
+          ringEl,
+          { attr: { rx: 46, ry: 16 }, opacity: 0.9 },
           {
-            y: -4,
-            duration: 0.18,
-            stagger: 0.06,
-            yoyo: true,
-            repeat: 1,
+            attr: { rx: 74, ry: 26 },
+            opacity: 0,
+            duration: 0.85,
             ease: "power2.out",
           },
           arriveAt
         );
       }
 
-      if (core) {
-        tl.fromTo(
-          core,
-          { scale: 1, transformOrigin: "center center" },
-          {
-            scale: 1.08,
-            duration: 0.22,
-            yoyo: true,
-            repeat: 1,
-            ease: "power2.out",
-          },
-          arriveAt
+      const destGroup = svg.querySelector<SVGGElement>(
+        `g[data-node-id="${snapshot.processingNodeId}"]`
+      );
+      if (destGroup) {
+        const layers = destGroup.querySelectorAll<SVGElement>(
+          '[data-node-part^="layer-"]'
         );
-      }
+        const core = destGroup.querySelector<SVGElement>(
+          '[data-node-part="core"]'
+        );
+        const screen = destGroup.querySelector<SVGElement>(
+          '[data-node-part="screen"]'
+        );
+        const led = destGroup.querySelector<SVGElement>(
+          '[data-node-part="led"]'
+        );
 
-      if (screen) {
-        tl.fromTo(
-          screen,
-          { opacity: 0.75 },
-          { opacity: 1, duration: 0.28, ease: "power2.out" },
-          arriveAt
-        );
-      }
+        if (layers.length > 0) {
+          tl.fromTo(
+            layers,
+            { y: 0 },
+            {
+              y: -4,
+              duration: 0.24,
+              stagger: 0.08,
+              yoyo: true,
+              repeat: 1,
+              ease: "power2.out",
+            },
+            arriveAt
+          );
+        }
 
-      if (led) {
-        tl.fromTo(
-          led,
-          { scale: 1, transformOrigin: "center center" },
-          {
-            scale: 1.35,
-            duration: 0.2,
-            yoyo: true,
-            repeat: 1,
-            ease: "power2.out",
-          },
-          arriveAt
-        );
+        if (core) {
+          tl.fromTo(
+            core,
+            { scale: 1, transformOrigin: "center center" },
+            {
+              scale: 1.08,
+              duration: 0.28,
+              yoyo: true,
+              repeat: 1,
+              ease: "power2.out",
+            },
+            arriveAt
+          );
+        }
+
+        if (screen) {
+          tl.fromTo(
+            screen,
+            { opacity: 0.72 },
+            { opacity: 1, duration: 0.35, ease: "power2.out" },
+            arriveAt
+          );
+        }
+
+        if (led) {
+          tl.fromTo(
+            led,
+            { scale: 1, transformOrigin: "center center" },
+            {
+              scale: 1.35,
+              duration: 0.24,
+              yoyo: true,
+              repeat: 1,
+              ease: "power2.out",
+            },
+            arriveAt
+          );
+        }
       }
-    }
+    }, svgRef);
 
     return () => {
-      tl.kill();
+      ctx.revert();
     };
   }, [
     step.id,
@@ -380,13 +400,24 @@ export function IsometricTopologySvg({
           <marker
             id={arrowId}
             viewBox="0 0 10 10"
-            refX="7"
+            refX="8"
             refY="5"
-            markerWidth="6.5"
-            markerHeight="6.5"
-            orient="auto-start-reverse"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
           >
-            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill={stageAccent} />
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={stageAccent} />
+          </marker>
+          <marker
+            id={arrowRevId}
+            viewBox="0 0 10 10"
+            refX="2"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
+            <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill={stageAccent} />
           </marker>
         </defs>
 
@@ -462,7 +493,14 @@ export function IsometricTopologySvg({
                     strokeWidth={2.6}
                     strokeLinecap="round"
                     markerEnd={
-                      edge.id === step.edgeId ? `url(#${arrowId})` : undefined
+                      edge.id === step.edgeId && step.direction === "forward"
+                        ? `url(#${arrowId})`
+                        : undefined
+                    }
+                    markerStart={
+                      edge.id === step.edgeId && step.direction === "reverse"
+                        ? `url(#${arrowRevId})`
+                        : undefined
                     }
                   />
                 ) : null}
@@ -607,7 +645,7 @@ export function IsometricTopologySvg({
             accent={stageAccent}
           />
           <text
-            x={8}
+            x={4}
             y={4}
             textAnchor="middle"
             fill="#F2EDE3"
@@ -617,6 +655,13 @@ export function IsometricTopologySvg({
           >
             {snapshot.packetLabel}
           </text>
+          {/* Tangent-aligned directional arrow moving with the packet */}
+          <path
+            ref={packetDirArrowRef}
+            d="M -4,-4.5 L 5,0 L -4,4.5 z"
+            fill={stageAccent}
+            transform="translate(48, 0)"
+          />
         </g>
       </svg>
     </div>

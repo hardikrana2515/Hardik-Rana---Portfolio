@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ApertureRouteTransition } from "@/components/navigation/ApertureRouteTransition";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function RootLayout({
         <main id="main-content" tabIndex={-1}>
           {children}
         </main>
+        <ApertureRouteTransition />
       </body>
     </html>
   );

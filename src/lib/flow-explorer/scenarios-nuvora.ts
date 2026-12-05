@@ -80,7 +80,7 @@ const NUVORA_EDGES: FlowEdgeDefinition[] = [
     fromId: "client",
     toId: "fastapi",
     kind: "request",
-    pathD: "M 188 194 L 346 194",
+    pathD: "M 176 196 L 362 196",
     label: "POST /message",
   },
   {
@@ -88,7 +88,7 @@ const NUVORA_EDGES: FlowEdgeDefinition[] = [
     fromId: "fastapi",
     toId: "client",
     kind: "response",
-    pathD: "M 346 216 L 188 216",
+    pathD: "M 362 216 L 176 216",
     label: "201 Completed",
   },
   {
@@ -96,7 +96,7 @@ const NUVORA_EDGES: FlowEdgeDefinition[] = [
     fromId: "fastapi",
     toId: "redis",
     kind: "bidirectional",
-    pathD: "M 410 140 L 410 98 Q 410 82 426 82 L 508 82",
+    pathD: "M 410 156 L 410 98 Q 410 82 426 82 L 526 82",
     label: "Lock & Quota",
   },
   {
@@ -104,7 +104,7 @@ const NUVORA_EDGES: FlowEdgeDefinition[] = [
     fromId: "fastapi",
     toId: "mongodb",
     kind: "bidirectional",
-    pathD: "M 410 278 L 410 312 Q 410 328 426 328 L 508 328",
+    pathD: "M 410 282 L 410 312 Q 410 328 426 328 L 532 328",
     label: "Context & Turns",
   },
   {
@@ -112,7 +112,7 @@ const NUVORA_EDGES: FlowEdgeDefinition[] = [
     fromId: "fastapi",
     toId: "groq",
     kind: "request",
-    pathD: "M 474 195 L 712 195",
+    pathD: "M 458 196 L 724 196",
     label: "Sync Inference",
   },
   {
@@ -120,7 +120,7 @@ const NUVORA_EDGES: FlowEdgeDefinition[] = [
     fromId: "groq",
     toId: "fastapi",
     kind: "response",
-    pathD: "M 712 215 L 474 215",
+    pathD: "M 724 216 L 458 216",
     label: "Reply + Usage",
   },
 ];
