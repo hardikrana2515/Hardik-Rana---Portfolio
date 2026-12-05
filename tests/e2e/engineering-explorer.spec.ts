@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("PRT-B.4 Industrial Isometric Engineering Explorer", () => {
-  test("drives Nuvora N-01..N-07 playback, Topology/Sequence sync, ledger, and zero external mutations", async ({
+test.describe("PRT-B.4 Chromatic Isometric Engineering Journeys", () => {
+  test("drives Nuvora flagship journey, contextual inspection, Timeline sync, viewport fitting, and zero external mutations", async ({
     page,
   }) => {
     const externalRequests: string[] = [];
@@ -16,19 +16,35 @@ test.describe("PRT-B.4 Industrial Isometric Engineering Explorer", () => {
       }
     });
 
-    await page.setViewportSize({ width: 1280, height: 850 });
-    await page.goto("/work/nuvora");
+    // Check viewport fitting across 1280x720, 1366x768, 1440x900, and 1920x1080
+    for (const vp of [
+      { width: 1280, height: 720 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize(vp);
+      if (vp.width === 1280) {
+        await page.goto("/work/nuvora");
+      }
+      const explorer = page.locator('[data-engineering-explorer="nuvora"]');
+      await explorer.scrollIntoViewIfNeeded();
+      await expect(explorer).toBeVisible();
+      const box = await explorer.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeLessThanOrEqual(vp.height);
+    }
 
+    await page.setViewportSize({ width: 1280, height: 800 });
     const explorer = page.locator('[data-engineering-explorer="nuvora"]');
-    await explorer.scrollIntoViewIfNeeded();
-    await expect(explorer).toBeVisible();
-    await expect(explorer).toHaveAttribute("data-active-scenario", "N-01");
+    await expect(explorer).toContainText("From Prompt to Intelligence");
+    await expect(explorer).toHaveAttribute("data-active-step", "0");
     await expect(explorer).toHaveAttribute("data-playing", "false");
 
-    // Step forward, backward, replay, reset
+    // Step forward and backward
     await explorer.getByRole("button", { name: "Next" }).click();
     await expect(explorer).toHaveAttribute("data-active-step", "1");
-    await explorer.getByRole("button", { name: "Prev" }).click();
+    await explorer.getByRole("button", { name: "Previous" }).click();
     await expect(explorer).toHaveAttribute("data-active-step", "0");
 
     // Play -> Pause preserves position
@@ -37,46 +53,42 @@ test.describe("PRT-B.4 Industrial Isometric Engineering Explorer", () => {
     await explorer.getByRole("button", { name: "Pause", exact: true }).click();
     await expect(explorer).toHaveAttribute("data-playing", "false");
 
-    // Switch to N-02 Token Ledger and verify ledger panel
-    await explorer.getByRole("tab", { name: /N-02/i }).click();
-    await expect(explorer.locator('[data-ledger-panel="true"]')).toBeVisible();
-    await explorer.getByRole("button", { name: "Next" }).click();
-    await expect(explorer.locator('[data-ledger-panel="true"]')).toContainText(
-      "6,000"
-    );
+    // Contextual component inspection popover (no surrounding layout height shift)
+    const heightBefore = (await explorer.boundingBox())!.height;
+    await explorer
+      .getByRole("button", { name: /Inspect Redis Store/i })
+      .click();
+    const popover = explorer.locator('[data-node-popover="true"]');
+    await expect(popover).toBeVisible();
+    await expect(popover).toContainText("50,000 daily");
+    await popover.getByRole("button", { name: "Synthetic Payload" }).click();
+    await expect(popover.locator("pre")).toContainText("idempotencyKey");
+    const heightAfter = (await explorer.boundingBox())!.height;
+    expect(Math.abs(heightAfter - heightBefore)).toBeLessThanOrEqual(2);
+    await popover
+      .getByRole("button", { name: "Close component details" })
+      .click();
+    await expect(popover).toHaveCount(0);
 
-    // Switch Topology -> Sequence preserving stepIndex = 1
-    await explorer.getByRole("button", { name: "Sequence" }).click();
+    // Switch Topology -> Timeline preserving stepIndex
+    await explorer.getByRole("button", { name: "Next" }).click();
+    await explorer.getByRole("button", { name: "Timeline" }).click();
     await expect(explorer.locator('[data-flow-sequence="true"]')).toBeVisible();
     await expect(explorer).toHaveAttribute("data-active-step", "1");
-
-    // Reveal Advanced Scenarios & switch to N-04
-    await explorer.getByRole("button", { name: /Advanced/i }).click();
-    await explorer.getByRole("tab", { name: /N-04/i }).click();
-    await expect(explorer).toHaveAttribute("data-active-scenario", "N-04");
-
-    // Inspect synthetic payload
-    await explorer
-      .getByRole("button", { name: "Inspect Synthetic Payload" })
-      .click();
-    await expect(explorer.locator("pre")).toContainText("ttlMs");
-
-    // Reset returns to step 0
-    await explorer.getByRole("button", { name: "Reset" }).click();
-    await expect(explorer).toHaveAttribute("data-active-step", "0");
 
     expect(externalRequests).toEqual([]);
   });
 
-  test("verifies Talkyy and Wordloom explorers, mobile layout, Reduced Motion, and Axe WCAG 2.2 AA", async ({
+  test("verifies Talkyy and Wordloom flagship journeys, mobile layout, Reduced Motion, and Axe WCAG 2.2 AA", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/work/talkyy");
     const talkyyExp = page.locator('[data-engineering-explorer="talkyy"]');
     await talkyyExp.scrollIntoViewIfNeeded();
-    await talkyyExp.getByRole("tab", { name: /T-03/i }).click();
-    await expect(talkyyExp).toContainText("STUN");
+    await expect(talkyyExp).toContainText("From Message to Connection");
+    await talkyyExp.getByRole("button", { name: "Next" }).click();
+    await expect(talkyyExp).toContainText("AES-256");
 
     // Axe scan on Talkyy explorer
     const axeTalkyy = await new AxeBuilder({ page })
@@ -91,7 +103,7 @@ test.describe("PRT-B.4 Industrial Isometric Engineering Explorer", () => {
     await page.goto("/work/wordloom");
     const wordloomExp = page.locator('[data-engineering-explorer="wordloom"]');
     await wordloomExp.scrollIntoViewIfNeeded();
-    await expect(wordloomExp).toBeVisible();
+    await expect(wordloomExp).toContainText("From Thought to Publication");
     await wordloomExp.getByRole("button", { name: "Next" }).click();
     await expect(wordloomExp).toHaveAttribute("data-active-step", "1");
 

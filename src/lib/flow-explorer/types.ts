@@ -9,12 +9,25 @@ export type FlowNodeFamily =
   | "ai"
   | "crypto"
   | "media"
-  | "peer"
-  | "document"
-  | "ledger";
+  | "document";
 
 export type FlowEdgeKind =
   "request" | "response" | "bidirectional" | "conditional" | "error";
+
+export type PacketObjectKind =
+  | "request"
+  | "token"
+  | "context"
+  | "record"
+  | "ai-response"
+  | "response"
+  | "message"
+  | "encrypted"
+  | "signal"
+  | "ack"
+  | "document"
+  | "image"
+  | "publication";
 
 export interface FlowStepSourceRef {
   repo: string;
@@ -32,6 +45,7 @@ export interface FlowNodeDefinition {
   x: number;
   y: number;
   roleDescription: string;
+  contextualNotes?: string;
 }
 
 export interface FlowEdgeDefinition {
@@ -43,60 +57,26 @@ export interface FlowEdgeDefinition {
   label?: string;
 }
 
-export interface TokenLedgerSnapshot {
-  dailyLimit: number;
-  dailyUsed: number;
-  dailyReserved: number;
-  dailyRemaining: number;
-  monthlyLimit: number;
-  monthlyUsed: number;
-  status: string;
-}
-
-export interface ContextBudgetSnapshot {
-  maxBudget: number;
-  outputReserve: number;
-  safetyMargin: number;
-  summaryTokens: number;
-  historyTokens: number;
-  userTokens: number;
-  summaryThreshold: number;
-  summarized: boolean;
-}
-
 export interface FlowSnapshot {
   activeNodeIds: string[];
   processingNodeId: string;
   activeEdgeIds: string[];
   errorEdgeIds?: string[];
   packetLabel: string;
-  packetKind:
-    | "http-req"
-    | "http-res"
-    | "socket"
-    | "crypto"
-    | "quota"
-    | "db"
-    | "ai"
-    | "media"
-    | "webrtc"
-    | "doc";
+  packetObjectKind: PacketObjectKind;
   syntheticPayload: Record<string, string | number | boolean>;
   statusBadge: string;
-  ledger?: TokenLedgerSnapshot;
-  contextBudget?: ContextBudgetSnapshot;
 }
 
 export interface FlowStepDefinition {
   id: string;
   title: string;
-  plainSummary?: string;
-  summary: string;
+  plainSummary: string;
+  technicalDetail: string;
   originId: string;
   destinationId: string;
   edgeId: string;
   direction: "forward" | "reverse";
-  branchCondition?: string;
   stateBefore: string;
   stateAfter: string;
   errorBehavior?: string;
@@ -108,10 +88,9 @@ export interface FlowScenarioDefinition {
   id: string;
   code: string;
   projectId: ExhibitionId;
-  tier: "primary" | "advanced";
+  tier: "primary";
   title: string;
   subtitle: string;
-  caveatBadge?: string;
   nodes: FlowNodeDefinition[];
   edges: FlowEdgeDefinition[];
   steps: FlowStepDefinition[];
@@ -122,54 +101,53 @@ export function validateScenarioIntegrity(
 ): string[] {
   const errors: string[] = [];
   const nodeIds = new Set(scenario.nodes.map((n) => n.id));
-  const edgeMap = new Map(scenario.edges.map((e) => [e.id, e]));
+  const edgeIds = new Set(scenario.edges.map((e) => e.id));
+
+  if (scenario.nodes.length < 3) {
+    errors.push(`${scenario.id}: expected at least 3 nodes`);
+  }
+  if (scenario.steps.length < 6) {
+    errors.push(`${scenario.id}: expected at least 6 flagship stages`);
+  }
 
   for (const edge of scenario.edges) {
     if (!nodeIds.has(edge.fromId)) {
       errors.push(
-        `${scenario.code}: edge ${edge.id} missing fromId ${edge.fromId}`
+        `${scenario.id}: edge ${edge.id} unknown fromId ${edge.fromId}`
       );
     }
     if (!nodeIds.has(edge.toId)) {
-      errors.push(
-        `${scenario.code}: edge ${edge.id} missing toId ${edge.toId}`
-      );
+      errors.push(`${scenario.id}: edge ${edge.id} unknown toId ${edge.toId}`);
     }
-    if (!edge.pathD.trim().startsWith("M")) {
-      errors.push(`${scenario.code}: edge ${edge.id} pathD must start with M`);
+    if (!edge.pathD.startsWith("M ")) {
+      errors.push(`${scenario.id}: edge ${edge.id} invalid SVG pathD`);
     }
-  }
-
-  if (scenario.steps.length === 0) {
-    errors.push(`${scenario.code}: scenario has no steps`);
   }
 
   for (const step of scenario.steps) {
     if (!nodeIds.has(step.originId)) {
       errors.push(
-        `${scenario.code} ${step.id}: unknown originId ${step.originId}`
+        `${scenario.id}:${step.id} unknown originId ${step.originId}`
       );
     }
     if (!nodeIds.has(step.destinationId)) {
       errors.push(
-        `${scenario.code} ${step.id}: unknown destinationId ${step.destinationId}`
+        `${scenario.id}:${step.id} unknown destinationId ${step.destinationId}`
       );
     }
-    if (!edgeMap.has(step.edgeId)) {
-      errors.push(`${scenario.code} ${step.id}: unknown edgeId ${step.edgeId}`);
+    if (!edgeIds.has(step.edgeId)) {
+      errors.push(`${scenario.id}:${step.id} unknown edgeId ${step.edgeId}`);
     }
     if (!nodeIds.has(step.snapshot.processingNodeId)) {
       errors.push(
-        `${scenario.code} ${step.id}: unknown processingNodeId ${step.snapshot.processingNodeId}`
+        `${scenario.id}:${step.id} unknown processingNodeId ${step.snapshot.processingNodeId}`
       );
     }
-    if (step.snapshot.ledger) {
-      const l = step.snapshot.ledger;
-      if (l.dailyUsed + l.dailyReserved + l.dailyRemaining !== l.dailyLimit) {
-        errors.push(
-          `${scenario.code} ${step.id}: daily invariant broken (${l.dailyUsed} + ${l.dailyReserved} + ${l.dailyRemaining} !== ${l.dailyLimit})`
-        );
-      }
+    if (!step.plainSummary.trim()) {
+      errors.push(`${scenario.id}:${step.id} missing plainSummary`);
+    }
+    if (!step.source.commit || step.source.commit.length !== 40) {
+      errors.push(`${scenario.id}:${step.id} invalid commit SHA`);
     }
   }
 

@@ -4,24 +4,28 @@ import {
   validateScenarioIntegrity,
 } from "@/lib/flow-explorer";
 
-describe("PRT-B.4 Industrial Isometric Engineering Explorer scenarios", () => {
-  it("defines 20 source-verified scenarios across Nuvora (7), Talkyy (7), and Wordloom (6)", () => {
-    expect(PROJECT_FLOW_SCENARIOS.nuvora.length).toBe(7);
-    expect(PROJECT_FLOW_SCENARIOS.talkyy.length).toBe(7);
-    expect(PROJECT_FLOW_SCENARIOS.wordloom.length).toBe(6);
+describe("PRT-B.4 Chromatic Isometric Engineering Journeys", () => {
+  it("defines exactly one flagship journey per project (Nuvora, Talkyy, Wordloom) with 8 stages each", () => {
+    expect(PROJECT_FLOW_SCENARIOS.nuvora.length).toBe(1);
+    expect(PROJECT_FLOW_SCENARIOS.talkyy.length).toBe(1);
+    expect(PROJECT_FLOW_SCENARIOS.wordloom.length).toBe(1);
 
-    const primaryCount = Object.values(PROJECT_FLOW_SCENARIOS)
-      .flat()
-      .filter((s) => s.tier === "primary").length;
-    const advancedCount = Object.values(PROJECT_FLOW_SCENARIOS)
-      .flat()
-      .filter((s) => s.tier === "advanced").length;
+    expect(PROJECT_FLOW_SCENARIOS.nuvora[0].title).toBe(
+      "From Prompt to Intelligence"
+    );
+    expect(PROJECT_FLOW_SCENARIOS.talkyy[0].title).toBe(
+      "From Message to Connection"
+    );
+    expect(PROJECT_FLOW_SCENARIOS.wordloom[0].title).toBe(
+      "From Thought to Publication"
+    );
 
-    expect(primaryCount).toBe(10);
-    expect(advancedCount).toBe(10);
+    expect(PROJECT_FLOW_SCENARIOS.nuvora[0].steps.length).toBe(8);
+    expect(PROJECT_FLOW_SCENARIOS.talkyy[0].steps.length).toBe(8);
+    expect(PROJECT_FLOW_SCENARIOS.wordloom[0].steps.length).toBe(8);
   });
 
-  it("passes structural, path, and N-02 token accounting invariants for every scenario", () => {
+  it("passes structural, path, and plain-English integrity checks for every journey", () => {
     for (const scenarios of Object.values(PROJECT_FLOW_SCENARIOS)) {
       for (const sc of scenarios) {
         expect(validateScenarioIntegrity(sc)).toEqual([]);
@@ -29,7 +33,7 @@ describe("PRT-B.4 Industrial Isometric Engineering Explorer scenarios", () => {
     }
   });
 
-  it("attaches verified commit SHA, file path, function, and line range to every step", () => {
+  it("attaches verified commit SHA, file path, function, and line range to every stage", () => {
     for (const scenarios of Object.values(PROJECT_FLOW_SCENARIOS)) {
       for (const sc of scenarios) {
         for (const step of sc.steps) {

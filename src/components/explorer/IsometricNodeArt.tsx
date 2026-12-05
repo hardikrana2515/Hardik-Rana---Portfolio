@@ -6,510 +6,647 @@ interface IsometricNodeArtProps {
   family: FlowNodeFamily;
   isActive: boolean;
   isProcessing: boolean;
-  accentColor?: string;
+}
+
+interface MaterialPalette {
+  top: string;
+  left: string;
+  right: string;
+  stroke: string;
+  highlight: string;
+  led: string;
+}
+
+export function getFamilyAccentColor(family: FlowNodeFamily): string {
+  switch (family) {
+    case "laptop":
+    case "smartphone":
+      return "#789FCB"; // Steel Blue
+    case "api":
+      return "#D4AD68"; // Warm Amber
+    case "redis":
+      return "#C77C70"; // Terracotta
+    case "mongodb":
+      return "#75B99A"; // Jade Green
+    case "ai":
+      return "#8D80B5"; // Muted Lavender
+    case "crypto":
+    case "media":
+      return "#70B6BE"; // Mineral Cyan
+    case "document":
+      return "#75B99A"; // Jade Green + Ivory
+  }
+}
+
+function getPalette(
+  family: FlowNodeFamily,
+  isActive: boolean
+): MaterialPalette {
+  switch (family) {
+    case "laptop":
+    case "smartphone":
+      return {
+        top: isActive ? "#4A6B8F" : "#354D68",
+        left: isActive ? "#334C67" : "#25374B",
+        right: isActive ? "#23364B" : "#1A2838",
+        stroke: isActive ? "#A8C6E5" : "#5D7FA3",
+        highlight: "#789FCB",
+        led: isActive ? "#B5D3F2" : "#789FCB",
+      };
+    case "api":
+      return {
+        top: isActive ? "#A88444" : "#7A6032",
+        left: isActive ? "#785C2C" : "#594421",
+        right: isActive ? "#523E1D" : "#3D2E16",
+        stroke: isActive ? "#E8CA91" : "#A8884E",
+        highlight: "#D4AD68",
+        led: isActive ? "#F2D79F" : "#D4AD68",
+      };
+    case "redis":
+      return {
+        top: isActive ? "#9E5C52" : "#75443C",
+        left: isActive ? "#734038" : "#542F29",
+        right: isActive ? "#4F2B25" : "#3B201C",
+        stroke: isActive ? "#E0A399" : "#9E645A",
+        highlight: "#C77C70",
+        led: isActive ? "#F0B8AF" : "#C77C70",
+      };
+    case "mongodb":
+      return {
+        top: isActive ? "#528F73" : "#3B6954",
+        left: isActive ? "#3A6853" : "#2A4C3C",
+        right: isActive ? "#264738" : "#1D362A",
+        stroke: isActive ? "#9FD6BD" : "#5C967B",
+        highlight: "#75B99A",
+        led: isActive ? "#B2E6CE" : "#75B99A",
+      };
+    case "ai":
+      return {
+        top: isActive ? "#6C6091" : "#50476B",
+        left: isActive ? "#4D4469" : "#39324F",
+        right: isActive ? "#342E47" : "#262236",
+        stroke: isActive ? "#B5ABD6" : "#7A6FA1",
+        highlight: "#8D80B5",
+        led: isActive ? "#CCC4EB" : "#8D80B5",
+      };
+    case "crypto":
+    case "media":
+      return {
+        top: isActive ? "#4E8991" : "#39656B",
+        left: isActive ? "#366269" : "#28494E",
+        right: isActive ? "#244449" : "#1B3336",
+        stroke: isActive ? "#9BD3DA" : "#5B959C",
+        highlight: "#70B6BE",
+        led: isActive ? "#B5E6EC" : "#70B6BE",
+      };
+    case "document":
+      return {
+        top: isActive ? "#528F73" : "#3B6954",
+        left: isActive ? "#3A6853" : "#2A4C3C",
+        right: isActive ? "#264738" : "#1D362A",
+        stroke: isActive ? "#E6E0D4" : "#8ABFA6",
+        highlight: "#E6E0D4",
+        led: isActive ? "#E6E0D4" : "#9FD6BD",
+      };
+  }
 }
 
 /**
- * Original Studio-Lit Carbon & Brass three-plane isometric SVG hardware illustrations.
- * Higher contrast surface steps, specular ridge highlights, grounded shadows, and crisp hardware silhouettes.
+ * Rounded isometric plinth with curved corners and grounded ambient shadow.
+ */
+function RoundedPlinth({
+  p,
+  yOffset = 0,
+}: {
+  p: MaterialPalette;
+  yOffset?: number;
+}) {
+  return (
+    <g transform={`translate(0, ${yOffset})`}>
+      <ellipse cx="0" cy="24" rx="54" ry="23" fill="rgba(0,0,0,0.52)" />
+      {/* Top rounded diamond */}
+      <path
+        d="M -6,-15 Q 0,-18 6,-15 L 44,3 Q 50,6 44,9 L 6,27 Q 0,30 -6,27 L -44,9 Q -50,6 -44,3 Z"
+        fill={p.top}
+        stroke={p.stroke}
+        strokeWidth={1.25}
+      />
+      {/* Left curved bevel */}
+      <path
+        d="M -47,7 L -47,16 Q -47,19 -44,21 L -6,39 Q -2,41 0,41 L 0,29 Q -2,29 -6,27 L -44,9 Q -47,8 -47,7 Z"
+        fill={p.left}
+        stroke={p.stroke}
+        strokeWidth={1}
+      />
+      {/* Right curved bevel */}
+      <path
+        d="M 47,7 L 47,16 Q 47,19 44,21 L 6,39 Q 2,41 0,41 L 0,29 Q 2,29 6,27 L 44,9 Q 47,8 47,7 Z"
+        fill={p.right}
+        stroke={p.stroke}
+        strokeWidth={1}
+      />
+      {/* Specular front rim */}
+      <path
+        d="M -44,9 L -6,27 Q 0,30 6,27 L 44,9"
+        fill="none"
+        stroke="rgba(255,255,255,0.22)"
+        strokeWidth={1}
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+/**
+ * Original Chromatic Rounded Isometric SVG Hardware Illustrations.
+ * Designed with curved geometry, three-plane shading, and GSAP-animatable subparts.
  */
 export function IsometricNodeArt({
   family,
   isActive,
   isProcessing,
-  accentColor = "#c7a66b",
 }: IsometricNodeArtProps) {
-  const stroke = isProcessing ? accentColor : isActive ? "#b5965d" : "#52554c";
-  const topFill = isProcessing ? "#3a3c34" : isActive ? "#2c2e28" : "#22241f";
-  const leftFill = isProcessing ? "#242621" : isActive ? "#1c1e1a" : "#151714";
-  const rightFill = isProcessing ? "#161714" : isActive ? "#121311" : "#0e0f0d";
-  const led = isProcessing ? accentColor : isActive ? "#c7a66b" : "#5e6158";
-  const ridgeHighlight = isActive
-    ? "rgba(230,224,212,0.28)"
-    : "rgba(230,224,212,0.12)";
-
-  // Grounded contact shadow + shared isometric plinth
-  const plinth = (
-    <g>
-      <polygon
-        points="0,-16 46,6 0,28 -46,6"
-        fill="rgba(0,0,0,0.65)"
-        transform="translate(0, 18)"
-      />
-      <polygon
-        points="0,-16 44,5 0,26 -44,5"
-        fill={topFill}
-        stroke={stroke}
-        strokeWidth={isProcessing ? 1.5 : 1}
-      />
-      <polygon
-        points="-44,5 0,26 0,38 -44,17"
-        fill={leftFill}
-        stroke={stroke}
-        strokeWidth={0.95}
-      />
-      <polygon
-        points="44,5 0,26 0,38 44,17"
-        fill={rightFill}
-        stroke={stroke}
-        strokeWidth={0.95}
-      />
-      {/* Specular front ridge */}
-      <polyline
-        points="-44,5 0,26 44,5"
-        fill="none"
-        stroke={ridgeHighlight}
-        strokeWidth={1}
-      />
-    </g>
-  );
+  const p = getPalette(family, isActive || isProcessing);
+  const opacity = isActive || isProcessing ? 1 : 0.8;
 
   switch (family) {
     case "laptop":
       return (
-        <g>
-          <polygon
-            points="0,-10 46,12 0,34 -46,12"
-            fill="rgba(0,0,0,0.65)"
-            transform="translate(0, 12)"
+        <g opacity={opacity}>
+          <ellipse cx="0" cy="28" rx="56" ry="24" fill="rgba(0,0,0,0.55)" />
+          {/* Rounded Unibody Base */}
+          <path
+            d="M -6,-10 Q 0,-13 6,-10 L 45,9 Q 51,12 45,15 L 6,34 Q 0,37 -6,34 L -45,15 Q -51,12 -45,9 Z"
+            fill={p.top}
+            stroke={p.stroke}
+            strokeWidth={1.3}
           />
-          {/* Unibody Base */}
-          <polygon
-            points="0,-10 44,11 0,32 -44,11"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={isProcessing ? 1.5 : 1}
+          <path
+            d="M -48,13 L -48,20 Q -48,23 -45,24 L -6,42 Q -2,44 0,44 L 0,35 Q -2,35 -6,34 L -45,15 Z"
+            fill={p.left}
+            stroke={p.stroke}
+            strokeWidth={1}
           />
-          <polygon
-            points="-44,11 0,32 0,39 -44,18"
-            fill={leftFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          <polygon
-            points="44,11 0,32 0,39 44,18"
-            fill={rightFill}
-            stroke={stroke}
-            strokeWidth={0.95}
+          <path
+            d="M 48,13 L 48,20 Q 48,23 45,24 L 6,42 Q 2,44 0,44 L 0,35 Q 2,35 6,34 L 45,15 Z"
+            fill={p.right}
+            stroke={p.stroke}
+            strokeWidth={1}
           />
           {/* Keyboard recess */}
-          <polygon
-            points="-22,6 0,-4 22,6 0,17"
-            fill="#101110"
-            stroke="#3a3c36"
+          <path
+            d="M -22,7 Q 0,-4 22,7 Q 0,18 -22,7 Z"
+            fill="#141C26"
+            stroke={p.stroke}
             strokeWidth={0.7}
+            opacity={0.75}
           />
-          {/* Angled Lid */}
-          <polygon
-            points="-32,-5 -4,-48 38,-27 10,16"
-            fill="#141513"
-            stroke={stroke}
-            strokeWidth={1.25}
+          {/* Rounded Angled Lid */}
+          <path
+            d="M -33,-8 Q -35,-12 -31,-17 L -7,-49 Q -3,-54 2,-51 L 39,-32 Q 44,-29 41,-24 L 15,12 Q 11,17 5,14 Z"
+            fill={p.left}
+            stroke={p.stroke}
+            strokeWidth={1.35}
           />
-          <polygon
-            points="-26,-6 -2,-42 32,-25 8,11"
-            fill="#080908"
-            stroke={led}
-            strokeWidth={0.75}
-          />
-          {/* UI Message Bars inside screen */}
-          <line
-            x1="-12"
-            y1="-22"
-            x2="16"
-            y2="-8"
-            stroke={led}
-            strokeWidth={1.6}
-            strokeLinecap="round"
-          />
-          <line
-            x1="-16"
-            y1="-14"
-            x2="8"
-            y2="-2"
-            stroke="#6f7368"
-            strokeWidth={1.2}
-            strokeLinecap="round"
-          />
-          <line
-            x1="-18"
-            y1="-7"
-            x2="2"
-            y2="3"
-            stroke="#4b4e46"
-            strokeWidth={1.1}
-            strokeLinecap="round"
-          />
+          {/* Screen */}
+          <g data-node-part="screen">
+            <path
+              d="M -27,-9 L -4,-42 Q -2,-45 2,-43 L 32,-27 Q 35,-25 33,-22 L 10,8 Q 8,11 4,9 Z"
+              fill="#0E151E"
+              stroke={p.led}
+              strokeWidth={0.85}
+            />
+            <line
+              x1="-12"
+              y1="-24"
+              x2="18"
+              y2="-9"
+              stroke={p.led}
+              strokeWidth={2.2}
+              strokeLinecap="round"
+            />
+            <line
+              x1="-16"
+              y1="-15"
+              x2="10"
+              y2="-2"
+              stroke={p.highlight}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+            />
+            <circle cx="-18" cy="-8" r="2.2" fill={p.led} />
+          </g>
         </g>
       );
 
     case "smartphone":
       return (
-        <g>
-          {plinth}
-          <polygon
-            points="-15,-38 15,-23 15,15 -15,0"
-            fill="#161715"
-            stroke={stroke}
-            strokeWidth={1.25}
-          />
-          <polygon
-            points="15,-23 21,-26 21,12 15,15"
-            fill={rightFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          <polygon
-            points="-15,-38 -9,-41 21,-26 15,-23"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          <polygon
-            points="-11,-32 11,-21 11,10 -11,-1"
-            fill="#070807"
-            stroke={led}
-            strokeWidth={0.7}
-          />
-          <circle cx="0" cy="-11" r="2.6" fill={led} />
+        <g opacity={opacity}>
+          <RoundedPlinth p={p} yOffset={6} />
+          <g data-node-part="core">
+            {/* Rounded body */}
+            <path
+              d="M -17,-39 Q -17,-44 -12,-42 L 14,-29 Q 19,-26 19,-21 L 19,14 Q 19,19 14,17 L -12,4 Q -17,1 -17,-4 Z"
+              fill={p.left}
+              stroke={p.stroke}
+              strokeWidth={1.35}
+            />
+            <path
+              d="M 19,-21 L 25,-24 Q 25,-29 20,-32 L -6,-45 Q -10,-47 -13,-44 L -15,-42 L 14,-29 Q 19,-26 19,-21 Z"
+              fill={p.top}
+              stroke={p.stroke}
+              strokeWidth={1}
+            />
+            <path
+              d="M 19,-21 L 25,-24 L 25,11 Q 25,15 21,16 L 16,18 Q 19,17 19,14 Z"
+              fill={p.right}
+              stroke={p.stroke}
+              strokeWidth={1}
+            />
+            {/* Screen */}
+            <g data-node-part="screen">
+              <path
+                d="M -12,-33 L 13,-20 L 13,10 L -12,-3 Z"
+                fill="#0D141D"
+                stroke={p.led}
+                strokeWidth={0.8}
+              />
+              <line
+                x1="-7"
+                y1="-19"
+                x2="7"
+                y2="-12"
+                stroke={p.led}
+                strokeWidth={2}
+                strokeLinecap="round"
+              />
+              <circle
+                data-node-part="led"
+                cx="1"
+                cy="-5"
+                r="2.8"
+                fill={p.led}
+              />
+            </g>
+          </g>
         </g>
       );
 
     case "api":
       return (
-        <g>
-          <polygon
-            points="0,-16 44,6 0,28 -44,6"
-            fill="rgba(0,0,0,0.7)"
-            transform="translate(0, 22)"
+        <g opacity={opacity}>
+          <ellipse cx="0" cy="30" rx="54" ry="22" fill="rgba(0,0,0,0.55)" />
+          {/* Rounded Server Chassis */}
+          <path
+            d="M -5,-44 Q 0,-47 5,-44 L 41,-26 Q 46,-23 41,-20 L 5,-2 Q 0,1 -5,-2 L -41,-20 Q -46,-23 -41,-26 Z"
+            fill={p.top}
+            stroke={p.stroke}
+            strokeWidth={1.35}
           />
-          {/* Top face */}
-          <polygon
-            points="0,-42 40,-22 0,-2 -40,-22"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={isProcessing ? 1.5 : 1.1}
-          />
-          {/* Left face */}
-          <polygon
-            points="-40,-22 0,-2 0,36 -40,16"
-            fill={leftFill}
-            stroke={stroke}
-            strokeWidth={1}
-          />
-          {/* Right face */}
-          <polygon
-            points="40,-22 0,-2 0,36 40,16"
-            fill={rightFill}
-            stroke={stroke}
-            strokeWidth={1}
-          />
-          {/* Top ridge highlight */}
-          <polyline
-            points="-40,-22 0,-2 40,-22"
-            fill="none"
-            stroke={ridgeHighlight}
+          <path
+            d="M -44,-22 L -44,14 Q -44,18 -40,20 L -4,38 Q -1,40 0,40 L 0,-1 Q -1,-1 -5,-2 L -41,-20 Z"
+            fill={p.left}
+            stroke={p.stroke}
             strokeWidth={1.1}
           />
-          {/* Server blade slots */}
-          <line
-            x1="-30"
-            y1="-10"
-            x2="-7"
-            y2="1"
-            stroke={led}
-            strokeWidth={2}
-            strokeLinecap="round"
+          <path
+            d="M 44,-22 L 44,14 Q 44,18 40,20 L 4,38 Q 1,40 0,40 L 0,-1 Q 1,-1 5,-2 L 41,-20 Z"
+            fill={p.right}
+            stroke={p.stroke}
+            strokeWidth={1.1}
           />
-          <line
-            x1="-30"
-            y1="-1"
-            x2="-7"
-            y2="10"
-            stroke={isActive ? "#8b8e83" : "#66695f"}
-            strokeWidth={1.4}
-            strokeLinecap="round"
+          {/* Top routing core */}
+          <path
+            data-node-part="core"
+            d="M 0,-32 L 15,-24 L 0,-16 L -15,-24 Z"
+            fill="rgba(255,255,255,0.12)"
+            stroke={p.led}
+            strokeWidth={1.2}
           />
-          <line
-            x1="-30"
-            y1="8"
-            x2="-7"
-            y2="19"
-            stroke="#52554c"
-            strokeWidth={1.4}
-            strokeLinecap="round"
-          />
-          {/* Top API routing glyph */}
-          <polygon
-            points="0,-30 14,-23 0,-16 -14,-23"
-            fill="rgba(199,166,107,0.14)"
-            stroke={led}
-            strokeWidth={1}
-          />
-          {/* Right-side status LEDs */}
-          <circle cx="24" cy="-6" r="2.8" fill={led} />
-          <circle
-            cx="24"
-            cy="3"
-            r="2"
-            fill={isActive ? led : "#52554c"}
-            opacity={0.75}
-          />
-          <circle cx="24" cy="11" r="1.8" fill="#52554c" />
+          {/* Blade slots */}
+          <g data-node-part="layer-1">
+            <line
+              x1="-33"
+              y1="-10"
+              x2="-9"
+              y2="2"
+              stroke={p.led}
+              strokeWidth={2.4}
+              strokeLinecap="round"
+            />
+            <line
+              x1="-33"
+              y1="0"
+              x2="-9"
+              y2="12"
+              stroke={p.stroke}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+            />
+            <line
+              x1="-33"
+              y1="10"
+              x2="-9"
+              y2="22"
+              stroke={p.highlight}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              opacity={0.75}
+            />
+          </g>
+          {/* Status LEDs */}
+          <circle data-node-part="led" cx="25" cy="-6" r="3.2" fill={p.led} />
+          <circle cx="25" cy="5" r="2.2" fill={p.highlight} opacity={0.75} />
+          <circle cx="25" cy="15" r="2" fill={p.stroke} opacity={0.55} />
         </g>
       );
 
     case "redis":
       return (
-        <g>
-          <polygon
-            points="0,-14 42,6 0,26 -42,6"
-            fill="rgba(0,0,0,0.65)"
-            transform="translate(0, 14)"
-          />
-          {/* Lower memory layer */}
-          <polygon
-            points="0,-24 40,-5 0,14 -40,-5"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={1}
-          />
-          <polygon
-            points="-40,-5 0,14 0,23 -40,4"
-            fill={leftFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          <polygon
-            points="40,-5 0,14 0,23 40,4"
-            fill={rightFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          {/* Upper memory layer */}
-          <polygon
-            points="0,-36 40,-17 0,2 -40,-17"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={isProcessing ? 1.5 : 1.1}
-          />
-          <polygon
-            points="-40,-17 0,2 0,10 -40,-9"
-            fill={leftFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          <polygon
-            points="40,-17 0,2 0,10 40,-9"
-            fill={rightFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          {/* Memory matrix diamond + fast-path bolt */}
-          <polygon
-            points="0,-25 18,-16 0,-7 -18,-16"
-            fill="rgba(199,166,107,0.16)"
-            stroke={led}
-            strokeWidth={1.25}
-          />
-          <polyline
-            points="2,-21 -3,-16 3,-16 -2,-11"
-            fill="none"
-            stroke={led}
-            strokeWidth={1.3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+        <g opacity={opacity}>
+          <ellipse cx="0" cy="28" rx="50" ry="20" fill="rgba(0,0,0,0.52)" />
+          {/* Layer 1 (Bottom memory blade) */}
+          <g data-node-part="layer-1">
+            <path
+              d="M -5,-14 Q 0,-17 5,-14 L 40,2 Q 45,5 40,8 L 5,24 Q 0,27 -5,24 L -40,8 Q -45,5 -40,2 Z"
+              fill={p.top}
+              stroke={p.stroke}
+              strokeWidth={1.1}
+            />
+            <path
+              d="M -42,5 L -42,13 Q -42,15 -39,17 L -5,33 Q -2,34 0,34 L 0,25 L -40,8 Z"
+              fill={p.left}
+              stroke={p.stroke}
+              strokeWidth={0.95}
+            />
+            <path
+              d="M 42,5 L 42,13 Q 42,15 39,17 L 5,33 Q 2,34 0,34 L 0,25 L 40,8 Z"
+              fill={p.right}
+              stroke={p.stroke}
+              strokeWidth={0.95}
+            />
+          </g>
+          {/* Layer 2 (Middle memory blade) */}
+          <g data-node-part="layer-2">
+            <path
+              d="M -5,-27 Q 0,-30 5,-27 L 40,-11 Q 45,-8 40,-5 L 5,11 Q 0,14 -5,11 L -40,-5 Q -45,-8 -40,-11 Z"
+              fill={p.top}
+              stroke={p.stroke}
+              strokeWidth={1.15}
+            />
+            <path
+              d="M -42,-8 L -42,0 Q -42,2 -39,4 L -5,20 Q -2,21 0,21 L 0,12 L -40,-5 Z"
+              fill={p.left}
+              stroke={p.stroke}
+              strokeWidth={0.95}
+            />
+            <path
+              d="M 42,-8 L 42,0 Q 42,2 39,4 L 5,20 Q 2,21 0,21 L 0,12 L 40,-5 Z"
+              fill={p.right}
+              stroke={p.stroke}
+              strokeWidth={0.95}
+            />
+          </g>
+          {/* Layer 3 (Top memory blade + lightning core) */}
+          <g data-node-part="layer-3">
+            <path
+              d="M -5,-40 Q 0,-43 5,-40 L 40,-24 Q 45,-21 40,-18 L 5,-2 Q 0,1 -5,-2 L -40,-18 Q -45,-21 -40,-24 Z"
+              fill={p.top}
+              stroke={p.stroke}
+              strokeWidth={1.3}
+            />
+            <path
+              d="M -42,-21 L -42,-13 Q -42,-11 -39,-9 L -5,7 Q -2,8 0,8 L 0,-1 L -40,-18 Z"
+              fill={p.left}
+              stroke={p.stroke}
+              strokeWidth={0.95}
+            />
+            <path
+              d="M 42,-21 L 42,-13 Q 42,-11 39,-9 L 5,7 Q 2,8 0,8 L 0,-1 L 40,-18 Z"
+              fill={p.right}
+              stroke={p.stroke}
+              strokeWidth={0.95}
+            />
+            <polyline
+              data-node-part="led"
+              points="3,-26 -3,-20 3,-20 -3,-14"
+              fill="none"
+              stroke={p.led}
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
         </g>
       );
 
     case "mongodb":
       return (
-        <g>
-          <ellipse cx="0" cy="28" rx="38" ry="15" fill="rgba(0,0,0,0.65)" />
-          {[15, 0, -15].map((dy, idx) => (
-            <g key={idx} transform={`translate(0, ${dy})`}>
+        <g opacity={opacity}>
+          <ellipse cx="0" cy="31" rx="44" ry="17" fill="rgba(0,0,0,0.52)" />
+          {[
+            { dy: 14, part: "layer-1" },
+            { dy: -2, part: "layer-2" },
+            { dy: -18, part: "layer-3" },
+          ].map(({ dy, part }, idx) => (
+            <g
+              key={part}
+              data-node-part={part}
+              transform={`translate(0, ${dy})`}
+            >
               <ellipse
                 cx="0"
-                cy="11"
-                rx="34"
-                ry="14"
-                fill={rightFill}
-                stroke={stroke}
-                strokeWidth={0.95}
+                cy="12"
+                rx="38"
+                ry="15"
+                fill={p.right}
+                stroke={p.stroke}
+                strokeWidth={1}
               />
               <path
-                d="M -34,0 L -34,11 A 34,14 0 0,0 34,11 L 34,0 Z"
-                fill={leftFill}
-                stroke={stroke}
-                strokeWidth={0.95}
+                d="M -38,0 L -38,12 A 38,15 0 0,0 38,12 L 38,0 Z"
+                fill={p.left}
+                stroke={p.stroke}
+                strokeWidth={1}
               />
               <ellipse
                 cx="0"
                 cy="0"
-                rx="34"
-                ry="14"
-                fill={topFill}
-                stroke={idx === 2 && isProcessing ? accentColor : stroke}
-                strokeWidth={idx === 2 ? 1.3 : 0.95}
+                rx="38"
+                ry="15"
+                fill={p.top}
+                stroke={p.stroke}
+                strokeWidth={idx === 2 ? 1.35 : 1}
               />
             </g>
           ))}
           <ellipse
+            data-node-part="core"
             cx="0"
-            cy="-15"
-            rx="15"
-            ry="6"
-            fill="none"
-            stroke={led}
-            strokeWidth={1.2}
+            cy="-18"
+            rx="16"
+            ry="6.5"
+            fill="rgba(255,255,255,0.12)"
+            stroke={p.led}
+            strokeWidth={1.35}
           />
+          <circle data-node-part="led" cx="22" cy="14" r="2.5" fill={p.led} />
         </g>
       );
 
     case "ai":
       return (
-        <g>
-          {plinth}
-          {/* Faceted Neural Compute Prism */}
-          <polygon
-            points="0,-42 26,-16 0,6 -26,-16"
-            fill="#1c1e1a"
-            stroke={stroke}
-            strokeWidth={1.3}
-          />
-          <polygon
-            points="-26,-16 0,6 0,24 -26,2"
-            fill={leftFill}
-            stroke={stroke}
-            strokeWidth={1}
-          />
-          <polygon
-            points="26,-16 0,6 0,24 26,2"
-            fill={rightFill}
-            stroke={stroke}
-            strokeWidth={1}
-          />
-          <polygon
-            points="0,-28 13,-16 0,-4 -13,-16"
-            fill={led}
-            opacity={isProcessing ? 0.95 : 0.65}
-          />
-          <circle cx="0" cy="-16" r="3" fill="#090a09" />
-          <circle cx="-15" cy="-16" r="1.6" fill={led} opacity={0.8} />
-          <circle cx="15" cy="-16" r="1.6" fill={led} opacity={0.8} />
+        <g opacity={opacity}>
+          <RoundedPlinth p={p} yOffset={6} />
+          <g data-node-part="core">
+            {/* Rounded Faceted Neural Compute Core */}
+            <path
+              d="M -3,-44 Q 0,-47 3,-44 L 28,-19 Q 31,-16 28,-13 L 3,9 Q 0,12 -3,9 L -28,-13 Q -31,-16 -28,-19 Z"
+              fill={p.top}
+              stroke={p.stroke}
+              strokeWidth={1.35}
+            />
+            <path
+              d="M -29,-16 L -29,2 Q -29,5 -26,7 L -3,27 Q -1,29 0,29 L 0,11 L -28,-13 Z"
+              fill={p.left}
+              stroke={p.stroke}
+              strokeWidth={1.1}
+            />
+            <path
+              d="M 29,-16 L 29,2 Q 29,5 26,7 L 3,27 Q 1,29 0,29 L 0,11 L 28,-13 Z"
+              fill={p.right}
+              stroke={p.stroke}
+              strokeWidth={1.1}
+            />
+            <path
+              data-node-part="led"
+              d="M 0,-29 L 14,-16 L 0,-3 L -14,-16 Z"
+              fill={p.led}
+              opacity={0.9}
+            />
+            <circle cx="0" cy="-16" r="3.2" fill="#1C1829" />
+            <circle cx="-17" cy="-16" r="2" fill={p.led} />
+            <circle cx="17" cy="-16" r="2" fill={p.led} />
+          </g>
         </g>
       );
 
     case "crypto":
       return (
-        <g>
-          {plinth}
-          <polygon
-            points="0,-32 24,-19 24,6 0,19 -24,6 -24,-19"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={1.3}
-          />
-          <polygon
-            points="0,-24 16,-15 16,3 0,12 -16,3 -16,-15"
-            fill="#111211"
-            stroke={led}
-            strokeWidth={0.85}
-            opacity={0.75}
-          />
-          <circle
-            cx="0"
-            cy="-8"
-            r="5.5"
-            fill="#090a09"
-            stroke={led}
-            strokeWidth={1.4}
-          />
-          <line
-            x1="0"
-            y1="-2.5"
-            x2="0"
-            y2="5.5"
-            stroke={led}
-            strokeWidth={1.6}
-            strokeLinecap="round"
-          />
+        <g opacity={opacity}>
+          <RoundedPlinth p={p} yOffset={6} />
+          <g data-node-part="core">
+            {/* Rounded Hexagonal Security Shield */}
+            <path
+              d="M -4,-34 Q 0,-37 4,-34 L 25,-21 Q 28,-19 28,-15 L 28,4 Q 28,8 25,10 L 4,22 Q 0,25 -4,22 L -25,10 Q -28,8 -28,4 L -28,-15 Q -28,-19 -25,-21 Z"
+              fill={p.left}
+              stroke={p.stroke}
+              strokeWidth={1.35}
+            />
+            <path
+              d="M -2,-25 Q 0,-27 2,-25 L 18,-15 L 18,3 L 2,13 Q 0,15 -2,13 L -18,3 L -18,-15 Z"
+              fill="#0D191B"
+              stroke={p.led}
+              strokeWidth={1}
+            />
+            <circle
+              data-node-part="led"
+              cx="0"
+              cy="-8"
+              r="5.5"
+              fill="none"
+              stroke={p.led}
+              strokeWidth={1.8}
+            />
+            <line
+              x1="0"
+              y1="-2"
+              x2="0"
+              y2="6"
+              stroke={p.led}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+          </g>
         </g>
       );
 
     case "media":
       return (
-        <g>
-          {plinth}
-          <polygon
-            points="-26,-28 26,-4 26,18 -26,-6"
-            fill="#141513"
-            stroke={stroke}
-            strokeWidth={1.25}
-          />
-          <polygon
-            points="-26,-28 -19,-32 33,-8 26,-4"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          <polygon
-            points="26,-4 33,-8 33,14 26,18"
-            fill={rightFill}
-            stroke={stroke}
-            strokeWidth={0.95}
-          />
-          <circle
-            cx="0"
-            cy="-5"
-            r="7.5"
-            fill="#070807"
-            stroke={led}
-            strokeWidth={1.3}
-          />
-          <circle cx="0" cy="-5" r="2.8" fill={led} />
+        <g opacity={opacity}>
+          <RoundedPlinth p={p} yOffset={6} />
+          <g data-node-part="core">
+            <path
+              d="M -28,-27 Q -28,-32 -23,-30 L 25,-7 Q 30,-4 30,1 L 30,18 Q 30,22 25,20 L -23,-3 Q -28,-5 -28,-10 Z"
+              fill={p.left}
+              stroke={p.stroke}
+              strokeWidth={1.3}
+            />
+            <path
+              d="M -27,-31 L -19,-35 L 33,-11 L 27,-7 Z"
+              fill={p.top}
+              stroke={p.stroke}
+              strokeWidth={1}
+            />
+            <path
+              d="M 30,-7 L 36,-10 L 36,14 L 30,18 Z"
+              fill={p.right}
+              stroke={p.stroke}
+              strokeWidth={1}
+            />
+            <circle
+              data-node-part="led"
+              cx="1"
+              cy="-5"
+              r="9"
+              fill="#0D191B"
+              stroke={p.led}
+              strokeWidth={1.4}
+            />
+            <circle cx="1" cy="-5" r="3.4" fill={p.led} />
+          </g>
         </g>
       );
 
     case "document":
       return (
-        <g>
-          {plinth}
-          <polygon
-            points="-22,-22 14,-4 14,14 -22,-4"
-            fill="#191a18"
-            stroke={stroke}
-            strokeWidth={1}
-          />
-          <polygon
-            points="-14,-30 22,-12 22,6 -14,-12"
-            fill={topFill}
-            stroke={stroke}
-            strokeWidth={1.25}
-          />
-          <line
-            x1="-6"
-            y1="-20"
-            x2="13"
-            y2="-10.5"
-            stroke={led}
-            strokeWidth={1.6}
-            strokeLinecap="round"
-          />
-          <line
-            x1="-6"
-            y1="-14"
-            x2="10"
-            y2="-6"
-            stroke={isActive ? "#8b8e83" : "#66695f"}
-            strokeWidth={1.2}
-            strokeLinecap="round"
-          />
+        <g opacity={opacity}>
+          <RoundedPlinth p={p} yOffset={6} />
+          <g data-node-part="layer-1">
+            <path
+              d="M -24,-22 Q -24,-26 -20,-24 L 14,-7 Q 17,-5 17,-1 L 17,15 Q 17,18 14,16 L -20,-1 Q -24,-3 -24,-7 Z"
+              fill="#2D4A3D"
+              stroke={p.stroke}
+              strokeWidth={1}
+            />
+          </g>
+          <g data-node-part="core">
+            <path
+              d="M -15,-32 Q -15,-36 -11,-34 L 23,-17 Q 26,-15 26,-11 L 26,6 Q 26,9 23,7 L -11,-10 Q -15,-12 -15,-16 Z"
+              fill="#EAE4D8"
+              stroke="#75B99A"
+              strokeWidth={1.35}
+            />
+            <line
+              x1="-7"
+              y1="-21"
+              x2="15"
+              y2="-10"
+              stroke="#315947"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+            />
+            <line
+              x1="-7"
+              y1="-14"
+              x2="11"
+              y2="-5"
+              stroke="#528F73"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+            />
+          </g>
         </g>
       );
-
-    default:
-      return plinth;
   }
 }

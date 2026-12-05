@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ExhibitionId } from "@/lib/exhibitions";
 import {
   PROJECT_FLOW_SCENARIOS,
@@ -20,41 +20,26 @@ export function EngineeringExplorer({
   projectId,
   motionMode,
 }: EngineeringExplorerProps) {
-  const scenarios = PROJECT_FLOW_SCENARIOS[projectId];
-  const primaryScenarios = useMemo(
-    () => scenarios.filter((s) => s.tier === "primary"),
-    [scenarios]
-  );
-  const advancedScenarios = useMemo(
-    () => scenarios.filter((s) => s.tier === "advanced"),
-    [scenarios]
-  );
+  const journey: FlowScenarioDefinition = PROJECT_FLOW_SCENARIOS[projectId][0];
 
-  const [scenarioId, setScenarioId] = useState(scenarios[0].id);
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [viewMode, setViewMode] = useState<"topology" | "sequence">("topology");
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showPayload, setShowPayload] = useState(false);
   const [inspectedNodeId, setInspectedNodeId] = useState<string | null>(null);
+  const [showPayload, setShowPayload] = useState(false);
   const [replayNonce, setReplayNonce] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const activeScenario: FlowScenarioDefinition =
-    scenarios.find((s) => s.id === scenarioId) ?? scenarios[0];
-  const activeStep = activeScenario.steps[stepIndex] ?? activeScenario.steps[0];
+  const activeStep = journey.steps[stepIndex] ?? journey.steps[0];
+  const isAtEnd = stepIndex >= journey.steps.length - 1;
 
   const inspectedNode =
-    activeScenario.nodes.find((n) => n.id === inspectedNodeId) ?? null;
-  const originNode = activeScenario.nodes.find(
-    (n) => n.id === activeStep.originId
-  );
-  const destNode = activeScenario.nodes.find(
-    (n) => n.id === activeStep.destinationId
-  );
+    journey.nodes.find((n) => n.id === inspectedNodeId) ?? null;
+  const originNode = journey.nodes.find((n) => n.id === activeStep.originId);
+  const destNode = journey.nodes.find((n) => n.id === activeStep.destinationId);
 
-  // Suspend playback when offscreen or document hidden
+  // Suspend playback when offscreen or tab hidden
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -80,13 +65,25 @@ export function EngineeringExplorer({
     };
   }, []);
 
-  // Authoritative playback timer (auto-pauses at final step)
+  // Close contextual popover on Escape
+  useEffect(() => {
+    if (!inspectedNodeId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setInspectedNodeId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [inspectedNodeId]);
+
+  // Deterministic playback timer (auto-pauses at final stage)
   useEffect(() => {
     if (!isPlaying) return;
-    const delayMs = motionMode === "reduced" ? 1100 : 1850;
+    const delayMs = motionMode === "reduced" ? 1200 : 2100;
     const timer = window.setTimeout(() => {
       setStepIndex((prev) => {
-        if (prev >= activeScenario.steps.length - 1) {
+        if (prev >= journey.steps.length - 1) {
           setIsPlaying(false);
           return prev;
         }
@@ -94,21 +91,13 @@ export function EngineeringExplorer({
       });
     }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, stepIndex, activeScenario.steps.length, motionMode]);
-
-  const selectScenario = useCallback((nextId: string) => {
-    setIsPlaying(false);
-    setScenarioId(nextId);
-    setStepIndex(0);
-    setInspectedNodeId(null);
-    setReplayNonce((n) => n + 1);
-  }, []);
+  }, [isPlaying, stepIndex, journey.steps.length, motionMode]);
 
   const handlePlayPause = () => {
     if (isPlaying) {
       setIsPlaying(false);
     } else {
-      if (stepIndex >= activeScenario.steps.length - 1) {
+      if (isAtEnd) {
         setStepIndex(0);
       }
       setIsPlaying(true);
@@ -122,7 +111,7 @@ export function EngineeringExplorer({
 
   const handleNext = () => {
     setIsPlaying(false);
-    setStepIndex((i) => Math.min(activeScenario.steps.length - 1, i + 1));
+    setStepIndex((i) => Math.min(journey.steps.length - 1, i + 1));
   };
 
   const handleReplay = () => {
@@ -130,34 +119,20 @@ export function EngineeringExplorer({
     setReplayNonce((n) => n + 1);
   };
 
-  const handleReset = () => {
-    setIsPlaying(false);
-    setStepIndex(0);
-    setInspectedNodeId(null);
-    setReplayNonce((n) => n + 1);
-  };
-
-  const { ledger, contextBudget } = activeStep.snapshot;
-
   return (
     <div
       ref={rootRef}
       className={styles.explorerRoot}
       data-engineering-explorer={projectId}
-      data-active-scenario={activeScenario.code}
+      data-active-scenario={journey.code}
       data-active-step={stepIndex}
       data-playing={String(isPlaying)}
     >
-      {/* Header + View Switcher */}
+      {/* A. Compact Header */}
       <div className={styles.headerRow}>
         <div>
-          <p className={styles.simLabel}>
-            Local Architecture Simulation · Synthetic Payloads Only
-          </p>
-          <h3 className={styles.simTitle}>
-            {activeScenario.code} — {activeScenario.title}
-          </h3>
-          <p className={styles.simSub}>{activeScenario.subtitle}</p>
+          <p className={styles.simLabel}>Interactive Architecture Journey</p>
+          <h3 className={styles.simTitle}>{journey.title}</h3>
         </div>
 
         <div
@@ -183,94 +158,26 @@ export function EngineeringExplorer({
             aria-pressed={viewMode === "sequence"}
             onClick={() => setViewMode("sequence")}
           >
-            Sequence
+            Timeline
           </button>
         </div>
       </div>
 
-      {/* Primary Scenarios + Advanced Drawer Toggle */}
-      <div className={styles.scenarioBar}>
-        <div
-          className={styles.scenarioTabs}
-          role="tablist"
-          aria-label={`${projectId} primary engineering scenarios`}
-        >
-          {primaryScenarios.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              role="tab"
-              aria-selected={sc.id === activeScenario.id}
-              className={
-                sc.id === activeScenario.id
-                  ? styles.scenarioBtnActive
-                  : styles.scenarioBtn
-              }
-              onClick={() => selectScenario(sc.id)}
-            >
-              {sc.code} · {sc.title}
-            </button>
-          ))}
-        </div>
-
-        {advancedScenarios.length > 0 ? (
-          <button
-            type="button"
-            className={styles.advancedToggle}
-            aria-expanded={showAdvanced}
-            onClick={() => setShowAdvanced((v) => !v)}
-          >
-            {showAdvanced
-              ? "Hide Advanced"
-              : `Advanced (${advancedScenarios.length})`}
-          </button>
-        ) : null}
-      </div>
-
-      {showAdvanced ? (
-        <div
-          className={styles.advancedDrawer}
-          role="tablist"
-          aria-label={`${projectId} advanced engineering scenarios`}
-        >
-          {advancedScenarios.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              role="tab"
-              aria-selected={sc.id === activeScenario.id}
-              className={
-                sc.id === activeScenario.id
-                  ? styles.scenarioBtnActive
-                  : styles.scenarioBtn
-              }
-              onClick={() => selectScenario(sc.id)}
-            >
-              {sc.code} · {sc.title}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {activeScenario.caveatBadge ? (
-        <p className={styles.caveatBanner}>{activeScenario.caveatBadge}</p>
-      ) : null}
-
-      {/* Visualization Stage */}
+      {/* B. Dominant Animated Topology Stage + Contextual Component Overlay */}
       <div className={styles.stageArea}>
         {viewMode === "topology" ? (
           <>
             <div className={styles.desktopOnly}>
               <IsometricTopologySvg
-                scenario={activeScenario}
+                scenario={journey}
                 step={activeStep}
                 replayNonce={replayNonce}
-                isPlaying={isPlaying}
                 motionMode={motionMode}
                 inspectedNodeId={inspectedNodeId}
-                onSelectNode={(id) =>
-                  setInspectedNodeId((prev) => (prev === id ? null : id))
-                }
+                onSelectNode={(id) => {
+                  setShowPayload(false);
+                  setInspectedNodeId((prev) => (prev === id ? null : id));
+                }}
               />
             </div>
 
@@ -289,15 +196,16 @@ export function EngineeringExplorer({
                   </span>
                   <span>{destNode?.label ?? activeStep.destinationId}</span>
                 </div>
-                <p className={styles.metaLine}>
-                  Status: {activeStep.snapshot.statusBadge}
+                <p className={styles.mobileMeta}>
+                  Stage {stepIndex + 1} of {journey.steps.length} ·{" "}
+                  {activeStep.snapshot.statusBadge}
                 </p>
               </div>
             </div>
           </>
         ) : (
           <SequenceLifelineView
-            scenario={activeScenario}
+            scenario={journey}
             activeStepIndex={stepIndex}
             onSelectStep={(idx) => {
               setIsPlaying(false);
@@ -306,25 +214,88 @@ export function EngineeringExplorer({
           />
         )}
 
-        {/* 1-Sentence Plain-English Step Explainer right on the stage */}
-        <div className={styles.stepExplainerBar} aria-live="polite">
-          <div className={styles.stepExplainerMeta}>
-            <span className={styles.stepExplainerBadge}>
-              Step {stepIndex + 1} / {activeScenario.steps.length}
-            </span>
-            <span className={styles.stepExplainerRoute}>
-              {originNode?.label ?? activeStep.originId}{" "}
-              {activeStep.direction === "forward" ? "→" : "←"}{" "}
-              {destNode?.label ?? activeStep.destinationId}
-            </span>
-          </div>
-          <p className={styles.stepExplainerText}>
-            {activeStep.plainSummary ?? activeStep.summary}
-          </p>
-        </div>
+        {/* Contextual Component Inspector Overlay (never alters surrounding page height) */}
+        {inspectedNode ? (
+          <aside
+            className={styles.popoverCard}
+            role="dialog"
+            aria-label={`${inspectedNode.label} details`}
+            data-node-popover="true"
+          >
+            <div className={styles.popoverHeader}>
+              <div>
+                <p className={styles.popoverEyebrow}>
+                  {inspectedNode.sublabel}
+                </p>
+                <h4 className={styles.popoverTitle}>{inspectedNode.label}</h4>
+              </div>
+              <button
+                type="button"
+                className={styles.popoverClose}
+                onClick={() => setInspectedNodeId(null)}
+                aria-label="Close component details"
+              >
+                Close
+              </button>
+            </div>
+
+            <p className={styles.popoverBody}>
+              {inspectedNode.roleDescription}
+            </p>
+            {inspectedNode.contextualNotes ? (
+              <p className={styles.popoverNote}>
+                {inspectedNode.contextualNotes}
+              </p>
+            ) : null}
+
+            <div className={styles.popoverSection}>
+              <p className={styles.popoverEyebrow}>
+                Current Stage · {activeStep.title}
+              </p>
+              <p className={styles.popoverNote}>{activeStep.technicalDetail}</p>
+              <p className={styles.popoverSource}>
+                {activeStep.source.file} ({activeStep.source.fn}, L
+                {activeStep.source.lines}) ·{" "}
+                {activeStep.source.commit.slice(0, 7)}
+              </p>
+            </div>
+
+            <div className={styles.popoverFooter}>
+              <button
+                type="button"
+                className={styles.ctrlBtn}
+                onClick={() => setShowPayload((v) => !v)}
+              >
+                {showPayload ? "Hide Payload" : "Synthetic Payload"}
+              </button>
+            </div>
+
+            {showPayload ? (
+              <pre className={styles.payloadPre}>
+                {JSON.stringify(activeStep.snapshot.syntheticPayload, null, 2)}
+              </pre>
+            ) : null}
+          </aside>
+        ) : null}
       </div>
 
-      {/* Authoritative Playback Controls */}
+      {/* C. One Concise Current-Stage Explanation */}
+      <div className={styles.explanationBar} aria-live="polite">
+        <div className={styles.explanationTitleRow}>
+          <span className={styles.stageBadge}>
+            Stage {stepIndex + 1} / {journey.steps.length}
+          </span>
+          <span className={styles.stageTitle}>{activeStep.title}</span>
+          <span className={styles.stageRoute}>
+            {originNode?.label ?? activeStep.originId}{" "}
+            {activeStep.direction === "forward" ? "→" : "←"}{" "}
+            {destNode?.label ?? activeStep.destinationId}
+          </span>
+        </div>
+        <p className={styles.explanationText}>{activeStep.plainSummary}</p>
+      </div>
+
+      {/* D. Compact Progress & Playback Controls */}
       <div className={styles.controlBar}>
         <div className={styles.btnGroup}>
           <button
@@ -333,20 +304,20 @@ export function EngineeringExplorer({
             onClick={handlePrev}
             disabled={stepIndex === 0}
           >
-            Prev
+            Previous
           </button>
           <button
             type="button"
             className={styles.ctrlBtnPrimary}
             onClick={handlePlayPause}
           >
-            {isPlaying ? "Pause" : "Play"}
+            {isPlaying ? "Pause" : isAtEnd ? "Restart" : "Play"}
           </button>
           <button
             type="button"
             className={styles.ctrlBtn}
             onClick={handleNext}
-            disabled={stepIndex >= activeScenario.steps.length - 1}
+            disabled={isAtEnd}
           >
             Next
           </button>
@@ -357,114 +328,36 @@ export function EngineeringExplorer({
           >
             Replay Step
           </button>
-          <button
-            type="button"
-            className={styles.ctrlBtn}
-            onClick={handleReset}
-          >
-            Reset
-          </button>
         </div>
 
-        <span className={styles.stepCounter} aria-live="polite">
-          Step {stepIndex + 1} / {activeScenario.steps.length} ·{" "}
-          {activeStep.snapshot.statusBadge}
-        </span>
-      </div>
-
-      {/* N-02 Token Ledger / N-03 Context Budget Meters */}
-      {ledger ? (
-        <div className={styles.ledgerBox} data-ledger-panel="true">
-          <p className={styles.inspectorHeading}>
-            Synthetic Token Quota Ledger ({ledger.status})
-          </p>
-          <div className={styles.ledgerBarTrack} aria-hidden="true">
-            <div
-              style={{
-                width: `${(ledger.dailyUsed / ledger.dailyLimit) * 100}%`,
-                backgroundColor: "#c7a66b",
-              }}
-            />
-            <div
-              style={{
-                width: `${(ledger.dailyReserved / ledger.dailyLimit) * 100}%`,
-                backgroundColor: "#9dbac7",
-              }}
-            />
-          </div>
-          <p className={styles.metaLine}>
-            Daily Used: {ledger.dailyUsed.toLocaleString()} · Reserved:{" "}
-            {ledger.dailyReserved.toLocaleString()} · Remaining:{" "}
-            {ledger.dailyRemaining.toLocaleString()} /{" "}
-            {ledger.dailyLimit.toLocaleString()} (Monthly Used:{" "}
-            {ledger.monthlyUsed.toLocaleString()} /{" "}
-            {ledger.monthlyLimit.toLocaleString()})
-          </p>
-        </div>
-      ) : null}
-
-      {contextBudget ? (
-        <div className={styles.ledgerBox} data-context-panel="true">
-          <p className={styles.inspectorHeading}>
-            Context Budget Allocation (Max {contextBudget.maxBudget} Tokens)
-          </p>
-          <p className={styles.metaLine}>
-            Summary: {contextBudget.summaryTokens} · History:{" "}
-            {contextBudget.historyTokens} · User: {contextBudget.userTokens} ·
-            Output Reserve: {contextBudget.outputReserve} · Safety Margin:{" "}
-            {contextBudget.safetyMargin} (Trigger:{" "}
-            {contextBudget.summaryThreshold},{" "}
-            {contextBudget.summarized ? "Summarized" : "Active"})
-          </p>
-        </div>
-      ) : null}
-
-      {/* Contextual Narration + Source Evidence + Node/Payload Inspector */}
-      <div className={styles.inspectorGrid}>
-        <div className={styles.inspectorCard}>
-          <p className={styles.inspectorHeading}>
-            {activeStep.title} · {activeStep.stateBefore} →{" "}
-            {activeStep.stateAfter}
-          </p>
-          <p className={styles.metaLine}>{activeStep.summary}</p>
-          {activeStep.errorBehavior ? (
-            <p className={styles.metaLine}>
-              Error Branch: {activeStep.errorBehavior}
-            </p>
-          ) : null}
-          <p className={styles.metaLine}>
-            Source: {activeStep.source.repo} @{" "}
-            {activeStep.source.commit.slice(0, 8)} · {activeStep.source.file} (
-            {activeStep.source.fn}, L{activeStep.source.lines})
-          </p>
-        </div>
-
-        <div className={styles.inspectorCard}>
-          <div className={styles.inspectorCardHeader}>
-            <p className={styles.inspectorHeading}>
-              {inspectedNode
-                ? `Component: ${inspectedNode.label}`
-                : "Packet & Node Inspector"}
-            </p>
-            <button
-              type="button"
-              className={styles.ctrlBtn}
-              onClick={() => setShowPayload((v) => !v)}
-            >
-              {showPayload ? "Hide Payload" : "Inspect Synthetic Payload"}
-            </button>
-          </div>
-          <p className={styles.metaLine}>
-            {inspectedNode
-              ? inspectedNode.roleDescription
-              : "Click any node above to inspect its role, or inspect the synthetic packet."}
-          </p>
-
-          {showPayload ? (
-            <pre className={styles.payloadPre}>
-              {JSON.stringify(activeStep.snapshot.syntheticPayload, null, 2)}
-            </pre>
-          ) : null}
+        <div
+          className={styles.progressTrack}
+          role="group"
+          aria-label="Journey stages"
+        >
+          {journey.steps.map((st, idx) => {
+            const isCurrent = idx === stepIndex;
+            const isVisited = idx < stepIndex;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                className={
+                  isCurrent
+                    ? styles.progressDotActive
+                    : isVisited
+                      ? styles.progressDotVisited
+                      : styles.progressDot
+                }
+                aria-label={`Stage ${idx + 1}: ${st.title}`}
+                aria-current={isCurrent ? "step" : undefined}
+                onClick={() => {
+                  setIsPlaying(false);
+                  setStepIndex(idx);
+                }}
+              />
+            );
+          })}
         </div>
       </div>
     </div>

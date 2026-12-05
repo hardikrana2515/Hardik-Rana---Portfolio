@@ -1,42 +1,39 @@
 .explorerRoot {
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
   border: 1px solid var(--color-border-subtle);
   background-color: #090a09;
   padding: 0.9rem 1rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 0.65rem;
 }
 
+/* ── A. Compact Header ────────────────────────────────────────────────────── */
 .headerRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
-  padding-bottom: 0.65rem;
+  padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .simLabel {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-brass);
 }
 
 .simTitle {
-  margin: 0.25rem 0 0;
+  margin: 0.15rem 0 0;
   font-family: var(--font-sans);
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--color-text);
-}
-
-.simSub {
-  margin: 0.2rem 0 0;
-  font-family: var(--font-sans);
-  font-size: 0.88rem;
-  color: var(--color-text-secondary);
 }
 
 .viewToggle {
@@ -47,12 +44,12 @@
 
 .viewBtn,
 .viewBtnActive {
-  min-height: 36px;
-  padding: 0 0.85rem;
+  min-height: 32px;
+  padding: 0 0.8rem;
   border: none;
   border-right: 1px solid var(--color-border-subtle);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -74,98 +71,18 @@
   font-weight: 500;
 }
 
-/* ── Scenario Bar (Primary + Compact Advanced Toggle) ─────────────────────── */
-.scenarioBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.scenarioTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.scenarioBtn,
-.scenarioBtnActive {
-  min-height: 36px;
-  padding: 0 0.75rem;
-  border: 1px solid var(--color-border-subtle);
-  background-color: #101110;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    color 150ms ease;
-}
-
-.scenarioBtn {
-  color: var(--color-text-muted);
-}
-
-.scenarioBtn:hover,
-.scenarioBtn:focus-visible {
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-.scenarioBtnActive {
-  border-color: var(--color-brass);
-  color: var(--color-brass);
-  background-color: #171816;
-}
-
-.advancedToggle {
-  min-height: 34px;
-  padding: 0 0.7rem;
-  border: 1px dashed var(--color-border);
-  background-color: transparent;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.advancedToggle:hover,
-.advancedToggle:focus-visible {
-  border-color: var(--color-brass);
-  color: var(--color-brass);
-}
-
-.advancedDrawer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  padding: 0.65rem 0;
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.caveatBanner {
-  margin: 0.5rem 0 0;
-  padding: 0.35rem 0.7rem;
-  border-left: 2px solid var(--color-brass);
-  background-color: #111211;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--color-text-secondary);
-}
-
-/* ── Desktop Topology SVG & Mobile Progressive Cards ──────────────────────── */
+/* ── B. Dominant Animated Topology Stage ──────────────────────────────────── */
 .stageArea {
-  margin-top: 0.65rem;
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .desktopOnly {
   display: none;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .mobileOnly {
@@ -173,55 +90,26 @@
 }
 
 .svgFrame {
+  width: 100%;
+  height: 100%;
   border: 1px solid var(--color-border-subtle);
-  background-color: #060706;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    #111311 0%,
+    #080908 65%,
+    #060706 100%
+  );
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .topologySvg {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: clamp(250px, 41vh, 365px);
-}
-
-.stepExplainerBar {
-  margin-top: 0.5rem;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid var(--color-border-subtle);
-  border-left: 2px solid var(--color-brass);
-  background-color: #0e0f0e;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.stepExplainerMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.stepExplainerBadge {
-  color: var(--color-brass);
-  font-weight: 500;
-}
-
-.stepExplainerRoute {
-  color: var(--color-text-secondary);
-}
-
-.stepExplainerText {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  line-height: 1.4;
-  color: var(--color-text);
+  height: 100%;
+  max-height: 460px;
 }
 
 .svgNodeBtn {
@@ -233,14 +121,14 @@
   fill: var(--color-brass);
 }
 
-/* Mobile Progressive View */
+/* Mobile Progressive Card */
 .mobileHopCard {
-  padding: 1rem;
+  padding: 0.9rem;
   border: 1px solid var(--color-border);
   background-color: #0c0d0c;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.5rem;
 }
 
 .mobileHopRoute {
@@ -260,30 +148,182 @@
   font-size: 0.68rem;
 }
 
-/* ── Playback Controls Bar ────────────────────────────────────────────────── */
+.mobileMeta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+}
+
+/* ── Contextual Component Popover Overlay ─────────────────────────────────── */
+.popoverCard {
+  position: relative;
+  margin-top: 0.65rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--color-border);
+  background-color: rgba(14, 15, 14, 0.96);
+  z-index: 4;
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.popoverEyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.popoverTitle {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.popoverClose {
+  min-height: 28px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--color-border);
+  background-color: #161816;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.popoverClose:hover,
+.popoverClose:focus-visible {
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+}
+
+.popoverBody {
+  margin: 0.45rem 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+.popoverNote {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.popoverSection {
+  margin-top: 0.6rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.popoverSource {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+}
+
+.popoverFooter {
+  margin-top: 0.55rem;
+}
+
+.payloadPre {
+  margin: 0.5rem 0 0;
+  padding: 0.55rem;
+  background-color: #060706;
+  border: 1px solid var(--color-border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--color-text-secondary);
+  overflow-x: auto;
+}
+
+/* ── C. One Concise Current-Stage Explanation ─────────────────────────────── */
+.explanationBar {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--color-border-subtle);
+  border-left: 2px solid var(--color-brass);
+  background-color: #0d0e0d;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.explanationTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.stageBadge {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+  font-weight: 500;
+}
+
+.stageTitle {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.stageRoute {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--color-text-muted);
+}
+
+.explanationText {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+/* ── D. Compact Progress & Playback Controls ──────────────────────────────── */
 .controlBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  margin-top: 0.65rem;
-  padding-top: 0.6rem;
+  gap: 0.65rem;
+  padding-top: 0.45rem;
   border-top: 1px solid var(--color-border-subtle);
 }
 
 .btnGroup {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .ctrlBtn,
 .ctrlBtnPrimary {
-  min-height: 36px;
-  padding: 0 0.8rem;
+  min-height: 34px;
+  padding: 0 0.78rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -313,17 +353,44 @@
   font-weight: 500;
 }
 
-.stepCounter {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  color: var(--color-brass);
+.progressTrack {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-/* ── Sequence View ────────────────────────────────────────────────────────── */
+.progressDot,
+.progressDotVisited,
+.progressDotActive {
+  width: 22px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    width 150ms ease;
+}
+
+.progressDot {
+  background-color: #252723;
+}
+
+.progressDotVisited {
+  background-color: #7c6742;
+}
+
+.progressDotActive {
+  width: 34px;
+  background-color: var(--color-brass);
+}
+
+/* ── Sequence Timeline View (Optional Technical View) ─────────────────────── */
 .sequenceWrap {
   border: 1px solid var(--color-border-subtle);
   background-color: #070807;
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 .sequenceList {
@@ -337,10 +404,10 @@
 .sequenceRowActive {
   width: 100%;
   display: grid;
-  grid-template-columns: 2.5rem 1fr auto;
+  grid-template-columns: 2.2rem 1fr auto;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.8rem 1rem;
+  gap: 0.65rem;
+  padding: 0.55rem 0.85rem;
   border: none;
   border-bottom: 1px solid var(--color-border-subtle);
   background-color: transparent;
@@ -355,13 +422,13 @@
 
 .seqStepNum {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--color-brass);
 }
 
 .seqRoute {
   font-family: var(--font-sans);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--color-text);
 }
 
@@ -372,115 +439,49 @@
 
 .seqPacket {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   color: var(--color-brass);
 }
 
 .seqTitle {
   grid-column: 2 / -1;
   font-family: var(--font-sans);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   color: var(--color-text-secondary);
 }
 
-/* ── Inspector & Telemetry (Ledger / Context / Source) ────────────────────── */
-.inspectorGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.65rem;
-  margin-top: 0.65rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.inspectorCard {
-  padding: 0.65rem 0.85rem;
-  border: 1px solid var(--color-border-subtle);
-  background-color: #0d0e0d;
-}
-
-.inspectorCardHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.3rem;
-}
-
-.inspectorHeading {
-  margin: 0 0 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-brass);
-}
-
-.stepTitle {
-  margin: 0 0 0.35rem;
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.stepSummary {
-  margin: 0 0 0.75rem;
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--color-text-secondary);
-}
-
-.metaLine {
-  margin: 0.25rem 0;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--color-text-muted);
-}
-
-.payloadPre {
-  margin: 0.65rem 0 0;
-  padding: 0.65rem;
-  background-color: #060706;
-  border: 1px solid var(--color-border-subtle);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--color-text-secondary);
-  overflow-x: auto;
-}
-
-.ledgerBox {
-  margin-top: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border);
-  background-color: #080908;
-}
-
-.ledgerBarTrack {
-  display: flex;
-  height: 8px;
-  width: 100%;
-  background-color: #1b1c1a;
-  margin: 0.5rem 0;
-  overflow: hidden;
-}
-
+/* ── Responsive Desktop Viewport Fitting ──────────────────────────────────── */
 @media (min-width: 768px) {
   .explorerRoot {
     padding: 1rem 1.25rem;
   }
 
   .desktopOnly {
-    display: block;
+    display: flex;
   }
 
   .mobileOnly {
     display: none;
   }
 
-  .inspectorGrid {
-    grid-template-columns: 1.25fr 0.75fr;
+  .popoverCard {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    margin-top: 0;
+    width: min(350px, calc(100% - 1.5rem));
+    max-height: calc(100% - 1.5rem);
+    overflow-y: auto;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 680px) {
+  .explorerRoot {
+    height: min(86dvh, 720px);
+  }
+
+  .topologySvg {
+    max-height: none;
   }
 }

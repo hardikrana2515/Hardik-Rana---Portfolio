@@ -5,32 +5,149 @@ import gsap from "gsap";
 import type {
   FlowScenarioDefinition,
   FlowStepDefinition,
+  PacketObjectKind,
 } from "@/lib/flow-explorer";
 import type { MotionMode } from "@/motion/policy";
-import { IsometricNodeArt } from "./IsometricNodeArt";
+import { getFamilyAccentColor, IsometricNodeArt } from "./IsometricNodeArt";
 import styles from "./EngineeringExplorer.module.css";
 
 interface IsometricTopologySvgProps {
   scenario: FlowScenarioDefinition;
   step: FlowStepDefinition;
   replayNonce: number;
-  isPlaying: boolean;
   motionMode: MotionMode;
   inspectedNodeId: string | null;
   onSelectNode: (nodeId: string) => void;
 }
 
-function getStageAccentColor(step: FlowStepDefinition): string {
-  if (step.snapshot.errorEdgeIds?.length) return "#e49b8f";
-  switch (step.snapshot.packetKind) {
-    case "quota":
-      return "#9dbac7";
-    case "http-res":
-      return "#9bb68b";
-    case "ai":
-      return "#d8bc87";
+function getPacketAccentColor(step: FlowStepDefinition): string {
+  switch (step.snapshot.packetObjectKind) {
+    case "response":
+    case "record":
+    case "publication":
+      return "#75B99A"; // Jade Green
+    case "token":
+      return "#C77C70"; // Terracotta
+    case "ai-response":
+      return "#8D80B5"; // Muted Lavender
+    case "encrypted":
+    case "image":
+    case "signal":
+      return "#70B6BE"; // Mineral Cyan
+    case "message":
+    case "ack":
+      return "#789FCB"; // Steel Blue
     default:
-      return "#c7a66b";
+      return "#D4AD68"; // Warm Amber
+  }
+}
+
+function PacketObjectGlyph({
+  kind,
+  accent,
+}: {
+  kind: PacketObjectKind;
+  accent: string;
+}) {
+  switch (kind) {
+    case "encrypted":
+      return (
+        <g transform="translate(-44, 0)">
+          <rect
+            x="-6"
+            y="-4"
+            width="12"
+            height="9"
+            rx="2"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.4"
+          />
+          <path
+            d="M -3,-4 L -3,-7 A 3,3 0 0,1 3,-7 L 3,-4"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.3"
+          />
+        </g>
+      );
+    case "message":
+    case "ack":
+      return (
+        <g transform="translate(-44, 0)">
+          <path
+            d="M -6,-5 L 6,-5 Q 8,-5 8,-3 L 8,3 Q 8,5 6,5 L -1,5 L -5,8 L -4,5 L -6,5 Q -8,5 -8,3 L -8,-3 Q -8,-5 -6,-5 Z"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.3"
+          />
+        </g>
+      );
+    case "image":
+      return (
+        <g transform="translate(-44, 0)">
+          <rect
+            x="-7"
+            y="-5"
+            width="14"
+            height="10"
+            rx="2"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.3"
+          />
+          <polyline
+            points="-5,3 -1,-1 2,2 4,0 6,3"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.2"
+          />
+        </g>
+      );
+    case "document":
+    case "publication":
+      return (
+        <g transform="translate(-44, 0)">
+          <path
+            d="M -5,-6 L 2,-6 L 6,-2 L 6,6 L -5,6 Z"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.3"
+          />
+          <line
+            x1="-2"
+            y1="0"
+            x2="3"
+            y2="0"
+            stroke={accent}
+            strokeWidth="1.1"
+          />
+          <line
+            x1="-2"
+            y1="3"
+            x2="3"
+            y2="3"
+            stroke={accent}
+            strokeWidth="1.1"
+          />
+        </g>
+      );
+    case "token":
+      return (
+        <g transform="translate(-44, 0)">
+          <circle
+            cx="0"
+            cy="0"
+            r="5.5"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.4"
+          />
+          <circle cx="0" cy="0" r="2" fill={accent} />
+        </g>
+      );
+    default:
+      return <circle cx={-44} cy={0} r={3.5} fill={accent} />;
   }
 }
 
@@ -38,42 +155,37 @@ export function IsometricTopologySvg({
   scenario,
   step,
   replayNonce,
-  isPlaying,
   motionMode,
   inspectedNodeId,
   onSelectNode,
 }: IsometricTopologySvgProps) {
   const uid = useId().replace(/:/g, "");
-  const glowFilterId = `${uid}-brass-glow`;
+  const glowFilterId = `${uid}-glow`;
   const arrowId = `${uid}-arrow`;
-  const arrowErrId = `${uid}-arrow-err`;
-  const stageHaloId = `${uid}-stage-halo`;
+  const haloId = `${uid}-halo`;
 
   const svgRef = useRef<SVGSVGElement>(null);
   const packetGroupRef = useRef<SVGGElement>(null);
-  const particle1Ref = useRef<SVGCircleElement>(null);
-  const particle2Ref = useRef<SVGCircleElement>(null);
   const arrivalRingRef = useRef<SVGEllipseElement>(null);
-  const packetTlRef = useRef<gsap.core.Timeline | null>(null);
-  const streamTlRef = useRef<gsap.core.Timeline | null>(null);
+  const masterTlRef = useRef<gsap.core.Timeline | null>(null);
 
   const { snapshot } = step;
-  const stageAccent = getStageAccentColor(step);
+  const stageAccent = getPacketAccentColor(step);
   const processingNode = scenario.nodes.find(
     (n) => n.id === snapshot.processingNodeId
   );
+  const processingAccent = processingNode
+    ? getFamilyAccentColor(processingNode.family)
+    : stageAccent;
 
-  // Animate packet capsule cleanly along the conduit, stopping & docking before overlapping the node
+  // Event-driven GSAP choreography: Prepare -> Depart -> Traverse -> Arrive -> Component Process
   useEffect(() => {
     const svg = svgRef.current;
     const packetEl = packetGroupRef.current;
-    const p1 = particle1Ref.current;
-    const p2 = particle2Ref.current;
     const ringEl = arrivalRingRef.current;
     if (!svg || !packetEl) return;
 
-    packetTlRef.current?.kill();
-    streamTlRef.current?.kill();
+    masterTlRef.current?.kill();
 
     const activePath = svg.querySelector<SVGPathElement>(
       `path[data-edge-id="${step.edgeId}"]`
@@ -84,7 +196,7 @@ export function IsometricTopologySvg({
     const isForward = step.direction === "forward";
 
     const placeAt = (el: SVGElement, ratio: number) => {
-      const clamped = Math.max(0.06, Math.min(0.84, ratio));
+      const clamped = Math.max(0.08, Math.min(0.8, ratio));
       const dist = isForward ? clamped * totalLen : (1 - clamped) * totalLen;
       const pt = activePath.getPointAtLength(dist);
       el.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
@@ -93,227 +205,238 @@ export function IsometricTopologySvg({
     if (motionMode === "reduced") {
       placeAt(packetEl, 0.5);
       gsap.set(packetEl, { opacity: 1, scale: 1 });
-      if (p1) gsap.set(p1, { opacity: 0 });
-      if (p2) gsap.set(p2, { opacity: 0 });
       return;
     }
 
+    const tl = gsap.timeline();
+    masterTlRef.current = tl;
+
+    // 1. Edge draw-on reveal
     const highlightPath = svg.querySelector<SVGPathElement>(
       `path[data-edge-highlight="${step.edgeId}"]`
     );
     if (highlightPath) {
       const len = highlightPath.getTotalLength();
-      gsap.fromTo(
+      tl.fromTo(
         highlightPath,
         { strokeDasharray: len, strokeDashoffset: len },
         {
           strokeDashoffset: 0,
-          duration: motionMode === "adaptive" ? 0.35 : 0.5,
+          duration: motionMode === "adaptive" ? 0.35 : 0.55,
           ease: "power2.out",
-        }
+        },
+        0
       );
     }
 
-    const dur = motionMode === "adaptive" ? 0.65 : 0.95;
+    // 2. Packet preparation + traversal along path
+    const travelDur = motionMode === "adaptive" ? 0.52 : 0.78;
     const proxy = { t: 0.08 };
-
-    const tl = gsap.timeline();
-    packetTlRef.current = tl;
-
-    // Packet enters cleanly, glides to dock position (t=0.78), and settles without covering destination node
     placeAt(packetEl, 0.08);
+
     tl.fromTo(
       packetEl,
-      { opacity: 0, scale: 0.85 },
-      { opacity: 1, scale: 1, duration: 0.16, ease: "power2.out" },
+      { opacity: 0, scale: 0.8 },
+      { opacity: 1, scale: 1, duration: 0.18, ease: "back.out(1.4)" },
       0
     ).to(
       proxy,
       {
         t: 0.78,
-        duration: dur,
+        duration: travelDur,
         ease: "power2.inOut",
         onUpdate: () => placeAt(packetEl, proxy.t),
       },
-      0.04
+      0.08
     );
 
-    // Continuous alive conduit micro-particles + arrival pulse so the active flow never feels frozen
-    const streamTl = gsap.timeline({ repeat: -1 });
-    streamTlRef.current = streamTl;
-
-    if (p1 && p2) {
-      const sProxy = { t1: 0, t2: 0 };
-      streamTl
-        .fromTo(p1, { opacity: 0 }, { opacity: 0.9, duration: 0.18 }, 0)
-        .to(
-          sProxy,
-          {
-            t1: 0.94,
-            duration: 1.5,
-            ease: "none",
-            onUpdate: () => {
-              const dist = isForward
-                ? sProxy.t1 * totalLen
-                : (1 - sProxy.t1) * totalLen;
-              const pt = activePath.getPointAtLength(dist);
-              p1.setAttribute("cx", String(pt.x));
-              p1.setAttribute("cy", String(pt.y));
-            },
-          },
-          0
-        )
-        .to(p1, { opacity: 0, duration: 0.2 }, 1.25)
-        .fromTo(p2, { opacity: 0 }, { opacity: 0.75, duration: 0.18 }, 0.7)
-        .to(
-          sProxy,
-          {
-            t2: 0.94,
-            duration: 1.5,
-            ease: "none",
-            onUpdate: () => {
-              const dist = isForward
-                ? sProxy.t2 * totalLen
-                : (1 - sProxy.t2) * totalLen;
-              const pt = activePath.getPointAtLength(dist);
-              p2.setAttribute("cx", String(pt.x));
-              p2.setAttribute("cy", String(pt.y));
-            },
-          },
-          0.7
-        )
-        .to(p2, { opacity: 0, duration: 0.2 }, 1.95);
-    }
-
+    // 3. Arrival pulse ring + component-specific infrastructure processing
+    const arriveAt = 0.08 + travelDur;
     if (ringEl) {
-      streamTl.fromTo(
+      tl.fromTo(
         ringEl,
-        { attr: { rx: 46, ry: 13 }, opacity: 0.85 },
+        { attr: { rx: 46, ry: 16 }, opacity: 0.9 },
         {
-          attr: { rx: 64, ry: 19 },
+          attr: { rx: 72, ry: 25 },
           opacity: 0,
-          duration: 1.6,
+          duration: 0.65,
           ease: "power2.out",
         },
-        0.2
+        arriveAt
       );
+    }
+
+    const destGroup = svg.querySelector<SVGGElement>(
+      `g[data-node-id="${snapshot.processingNodeId}"]`
+    );
+    if (destGroup) {
+      const layers = destGroup.querySelectorAll<SVGElement>(
+        '[data-node-part^="layer-"]'
+      );
+      const core = destGroup.querySelector<SVGElement>(
+        '[data-node-part="core"]'
+      );
+      const screen = destGroup.querySelector<SVGElement>(
+        '[data-node-part="screen"]'
+      );
+      const led = destGroup.querySelector<SVGElement>('[data-node-part="led"]');
+
+      if (layers.length > 0) {
+        tl.fromTo(
+          layers,
+          { y: 0 },
+          {
+            y: -4,
+            duration: 0.18,
+            stagger: 0.06,
+            yoyo: true,
+            repeat: 1,
+            ease: "power2.out",
+          },
+          arriveAt
+        );
+      }
+
+      if (core) {
+        tl.fromTo(
+          core,
+          { scale: 1, transformOrigin: "center center" },
+          {
+            scale: 1.08,
+            duration: 0.22,
+            yoyo: true,
+            repeat: 1,
+            ease: "power2.out",
+          },
+          arriveAt
+        );
+      }
+
+      if (screen) {
+        tl.fromTo(
+          screen,
+          { opacity: 0.75 },
+          { opacity: 1, duration: 0.28, ease: "power2.out" },
+          arriveAt
+        );
+      }
+
+      if (led) {
+        tl.fromTo(
+          led,
+          { scale: 1, transformOrigin: "center center" },
+          {
+            scale: 1.35,
+            duration: 0.2,
+            yoyo: true,
+            repeat: 1,
+            ease: "power2.out",
+          },
+          arriveAt
+        );
+      }
     }
 
     return () => {
       tl.kill();
-      streamTl.kill();
     };
   }, [
     step.id,
     step.edgeId,
     step.direction,
+    snapshot.processingNodeId,
     replayNonce,
     motionMode,
-    isPlaying,
   ]);
 
   return (
     <div className={styles.svgFrame}>
       <svg
         ref={svgRef}
-        viewBox="0 0 960 520"
+        viewBox="0 0 900 420"
         preserveAspectRatio="xMidYMid meet"
         className={styles.topologySvg}
         role="group"
-        aria-label={`${scenario.title} — Step: ${step.title}`}
+        aria-label={`${scenario.title} — ${step.title}`}
       >
         <defs>
           <filter
             id={glowFilterId}
-            x="-35%"
-            y="-35%"
-            width="170%"
-            height="170%"
+            x="-30%"
+            y="-30%"
+            width="160%"
+            height="160%"
           >
-            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feGaussianBlur stdDeviation="3" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          <radialGradient id={stageHaloId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={stageAccent} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={stageAccent} stopOpacity="0" />
+          <radialGradient id={haloId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={processingAccent} stopOpacity="0.24" />
+            <stop offset="100%" stopColor={processingAccent} stopOpacity="0" />
           </radialGradient>
           <marker
             id={arrowId}
             viewBox="0 0 10 10"
             refX="7"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="6.5"
+            markerHeight="6.5"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill={stageAccent} />
-          </marker>
-          <marker
-            id={arrowErrId}
-            viewBox="0 0 10 10"
-            refX="7"
-            refY="5"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#e49b8f" />
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill={stageAccent} />
           </marker>
         </defs>
 
-        {/* Subtle Isometric Diamond Ground Plane */}
-        <g opacity={0.22} aria-hidden="true">
-          {Array.from({ length: 12 }, (_, i) => {
-            const x = 40 + i * 80;
+        {/* Restrained Spatial Reference Grid */}
+        <g opacity={0.18} aria-hidden="true">
+          {Array.from({ length: 11 }, (_, i) => {
+            const x = 50 + i * 80;
             return (
               <line
                 key={`vg-${i}`}
                 x1={x}
-                y1={28}
+                y1={20}
                 x2={x}
-                y2={492}
-                stroke="#272824"
-                strokeWidth="0.6"
+                y2={400}
+                stroke="#3A3D36"
+                strokeWidth="0.65"
               />
             );
           })}
-          {Array.from({ length: 7 }, (_, i) => {
-            const y = 44 + i * 72;
+          {Array.from({ length: 6 }, (_, i) => {
+            const y = 36 + i * 70;
             return (
               <line
                 key={`hg-${i}`}
-                x1={32}
+                x1={30}
                 y1={y}
-                x2={928}
+                x2={870}
                 y2={y}
-                stroke="#272824"
-                strokeWidth="0.6"
+                stroke="#3A3D36"
+                strokeWidth="0.65"
               />
             );
           })}
         </g>
 
-        {/* Ambient Studio Spotlight under Processing Node */}
+        {/* Ambient Spotlight under Active Processing Component */}
         {processingNode ? (
           <ellipse
             cx={processingNode.x}
             cy={processingNode.y + 18}
-            rx={115}
-            ry={64}
-            fill={`url(#${stageHaloId})`}
+            rx={125}
+            ry={68}
+            fill={`url(#${haloId})`}
             aria-hidden="true"
           />
         ) : null}
 
-        {/* Conduit Connections (Render error paths only when active) */}
+        {/* Conduit Connections */}
         <g>
           {scenario.edges.map((edge) => {
-            const isErr = Boolean(snapshot.errorEdgeIds?.includes(edge.id));
-            if (edge.kind === "error" && !isErr) return null;
-
             const isActive =
               edge.id === step.edgeId ||
               snapshot.activeEdgeIds.includes(edge.id);
@@ -325,19 +448,21 @@ export function IsometricTopologySvg({
                   data-edge-id={edge.id}
                   d={edge.pathD}
                   fill="none"
-                  stroke={isErr ? "#6d3a34" : isActive ? "#3f4139" : "#242621"}
-                  strokeWidth={isActive ? 2 : 1.2}
+                  stroke={isActive ? "#4A4D44" : "#282A25"}
+                  strokeWidth={isActive ? 2.4 : 1.4}
                   strokeDasharray={isConditional ? "5 5" : undefined}
+                  strokeLinecap="round"
                 />
-                {isActive || isErr ? (
+                {isActive ? (
                   <path
                     data-edge-highlight={edge.id}
                     d={edge.pathD}
                     fill="none"
-                    stroke={isErr ? "#e49b8f" : stageAccent}
-                    strokeWidth={2.2}
+                    stroke={stageAccent}
+                    strokeWidth={2.6}
+                    strokeLinecap="round"
                     markerEnd={
-                      isErr ? `url(#${arrowErrId})` : `url(#${arrowId})`
+                      edge.id === step.edgeId ? `url(#${arrowId})` : undefined
                     }
                   />
                 ) : null}
@@ -346,22 +471,24 @@ export function IsometricTopologySvg({
           })}
         </g>
 
-        {/* Isometric Hardware Nodes */}
+        {/* Chromatic Rounded Isometric Nodes */}
         <g>
           {scenario.nodes.map((node) => {
             const isActive = snapshot.activeNodeIds.includes(node.id);
             const isProcessing = snapshot.processingNodeId === node.id;
             const isOrigin = step.originId === node.id && !isProcessing;
             const isInspected = inspectedNodeId === node.id;
+            const nodeAccent = getFamilyAccentColor(node.family);
             const liftY = isProcessing ? -5 : isActive ? -2 : 0;
 
             return (
               <g
                 key={node.id}
+                data-node-id={node.id}
                 transform={`translate(${node.x}, ${node.y + liftY})`}
                 role="button"
                 tabIndex={0}
-                aria-label={`${node.label}: ${node.sublabel}`}
+                aria-label={`Inspect ${node.label}: ${node.sublabel}`}
                 aria-pressed={isInspected}
                 className={styles.svgNodeBtn}
                 onClick={() => onSelectNode(node.id)}
@@ -376,50 +503,50 @@ export function IsometricTopologySvg({
                   <>
                     <ellipse
                       cx={0}
-                      cy={38}
-                      rx={50}
-                      ry={14}
+                      cy={36}
+                      rx={54}
+                      ry={17}
                       fill="none"
-                      stroke={stageAccent}
-                      strokeWidth={1.1}
-                      opacity={0.7}
+                      stroke={nodeAccent}
+                      strokeWidth={1.3}
+                      opacity={0.75}
                     />
                     <ellipse
                       ref={arrivalRingRef}
                       cx={0}
-                      cy={38}
+                      cy={36}
                       rx={46}
-                      ry={13}
+                      ry={16}
                       fill="none"
-                      stroke={stageAccent}
-                      strokeWidth={1.2}
+                      stroke={nodeAccent}
+                      strokeWidth={1.5}
                       opacity={0}
                     />
                   </>
                 ) : null}
 
                 {isProcessing || isOrigin ? (
-                  <g transform="translate(0, -56)" aria-hidden="true">
+                  <g transform="translate(0, -58)" aria-hidden="true">
                     <rect
-                      x={-34}
+                      x={-36}
                       y={-10}
-                      width={68}
-                      height={16}
-                      rx={2}
-                      fill="#111211"
-                      stroke={isProcessing ? stageAccent : "#5e6158"}
-                      strokeWidth={0.9}
+                      width={72}
+                      height={17}
+                      rx={8.5}
+                      fill="#141614"
+                      stroke={isProcessing ? nodeAccent : "#6E7268"}
+                      strokeWidth={1}
                     />
                     <text
                       x={0}
-                      y={1}
+                      y={1.5}
                       textAnchor="middle"
-                      fill={isProcessing ? stageAccent : "#b9b5aa"}
-                      fontSize="7.5"
+                      fill={isProcessing ? nodeAccent : "#CFCBC0"}
+                      fontSize="8"
                       fontFamily="var(--font-mono)"
                       letterSpacing="0.08em"
                     >
-                      {isProcessing ? "ACTIVE" : "FROM"}
+                      {isProcessing ? "ACTIVE" : "SOURCE"}
                     </text>
                   </g>
                 ) : null}
@@ -428,7 +555,6 @@ export function IsometricTopologySvg({
                   family={node.family}
                   isActive={isActive}
                   isProcessing={isProcessing}
-                  accentColor={stageAccent}
                 />
 
                 <text
@@ -436,9 +562,9 @@ export function IsometricTopologySvg({
                   y={58}
                   textAnchor="middle"
                   fill={
-                    isProcessing ? "#e6e0d4" : isActive ? "#c8c4b8" : "#8b8e83"
+                    isProcessing ? "#F2EDE3" : isActive ? "#DBD6CA" : "#A6A296"
                   }
-                  fontSize="12"
+                  fontSize="12.5"
                   fontFamily="var(--font-sans)"
                   fontWeight={isProcessing ? 600 : 500}
                 >
@@ -448,7 +574,7 @@ export function IsometricTopologySvg({
                   x={0}
                   y={73}
                   textAnchor="middle"
-                  fill={isProcessing ? stageAccent : "#76796f"}
+                  fill={isProcessing ? nodeAccent : "#7E8176"}
                   fontSize="9.5"
                   fontFamily="var(--font-mono)"
                 >
@@ -459,24 +585,7 @@ export function IsometricTopologySvg({
           })}
         </g>
 
-        {/* Flowing Conduit Micro-Particles */}
-        <circle
-          ref={particle1Ref}
-          r={2.8}
-          fill={stageAccent}
-          filter={`url(#${glowFilterId})`}
-          opacity={0}
-          aria-hidden="true"
-        />
-        <circle
-          ref={particle2Ref}
-          r={2.2}
-          fill="#e6e0d4"
-          opacity={0}
-          aria-hidden="true"
-        />
-
-        {/* Animated Data Packet Capsule */}
+        {/* Animated Data Object Capsule */}
         <g
           ref={packetGroupRef}
           filter={`url(#${glowFilterId})`}
@@ -484,21 +593,24 @@ export function IsometricTopologySvg({
           aria-hidden="true"
         >
           <rect
-            x={-54}
-            y={-13}
-            width={108}
-            height={26}
-            rx={3}
-            fill="#111211"
+            x={-58}
+            y={-14}
+            width={116}
+            height={28}
+            rx={14}
+            fill="#121412"
             stroke={stageAccent}
-            strokeWidth={1.4}
+            strokeWidth={1.6}
           />
-          <circle cx={-42} cy={0} r={3} fill={stageAccent} />
+          <PacketObjectGlyph
+            kind={snapshot.packetObjectKind}
+            accent={stageAccent}
+          />
           <text
-            x={5}
+            x={8}
             y={4}
             textAnchor="middle"
-            fill="#e6e0d4"
+            fill="#F2EDE3"
             fontSize="9.5"
             fontFamily="var(--font-mono)"
             fontWeight={500}
