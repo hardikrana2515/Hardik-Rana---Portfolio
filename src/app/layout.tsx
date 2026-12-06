@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   },
   description:
     "Full-Stack Developer based in Surat, India, building responsive web applications, reliable backend systems and interactive digital experiences. Available for full-time opportunities and freelance collaborations.",
+  verification: {
+    google: "r0jRbd4bqCmfNt56cNSn0bQYjKNjxi2QO-27QROXo9Y",
+  },
   openGraph: {
     type: "website",
     siteName: "Hardik Rana — Portfolio",
