@@ -319,11 +319,13 @@ export function HeroMotionController({
         if (indexHeading) {
           gsap.set(indexHeading, { opacity: 0, y: 10 });
         }
-        gsap.set(indexItems, {
-          opacity: 0,
-          x: isAdaptive ? 10 : 20,
-          clipPath: "inset(0% 100% 0% 0%)",
-        });
+        if (indexItems.length > 0) {
+          gsap.set(indexItems, {
+            opacity: 0,
+            x: isAdaptive ? 10 : 20,
+            clipPath: "inset(0% 100% 0% 0%)",
+          });
+        }
 
         const expansionProxy = { e: 0 };
 

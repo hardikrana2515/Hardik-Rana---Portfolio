@@ -46,6 +46,21 @@ export function ContactSection({
   } | null>(null);
 
   useEffect(() => {
+    if (
+      document.querySelector(
+        'script[src="https://web3forms.com/client/script.js"]'
+      )
+    ) {
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://web3forms.com/client/script.js";
+    script.async = true;
+    script.defer = true;
+    document.body.appendChild(script);
+  }, []);
+
+  useEffect(() => {
     const el = sectionRef.current;
     if (!el || mode === "reduced") return;
 
@@ -118,6 +133,23 @@ export function ContactSection({
       return;
     }
 
+    const form = e.currentTarget;
+    const hCaptchaResponse = form
+      .querySelector<HTMLTextAreaElement>('textarea[name="h-captcha-response"]')
+      ?.value?.trim();
+
+    if (
+      typeof window !== "undefined" &&
+      "hcaptcha" in window &&
+      !hCaptchaResponse
+    ) {
+      setSubmitStatus({
+        type: "error",
+        text: "Please complete the hCaptcha verification before submitting.",
+      });
+      return;
+    }
+
     const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY?.trim();
     if (!accessKey) {
       setSubmitStatus({
@@ -139,13 +171,17 @@ export function ContactSection({
         },
         body: JSON.stringify({
           access_key: accessKey,
+          from_name: "Hardik Rana — Portfolio",
           name: name.trim(),
           email: email.trim(),
           replyto: email.trim(),
-          subject: `Portfolio Inquiry (${purpose}) from ${name.trim()}`,
+          subject: `[Portfolio] ${purpose} — ${name.trim()}`,
           purpose,
           message: message.trim(),
           botcheck: false,
+          ...(hCaptchaResponse
+            ? { "h-captcha-response": hCaptchaResponse }
+            : {}),
         }),
       });
 
@@ -173,6 +209,10 @@ export function ContactSection({
         setEmail("");
         setMessage("");
         setErrors({});
+        const win = window as Window & {
+          hcaptcha?: { reset?: () => void };
+        };
+        win.hcaptcha?.reset?.();
       } else {
         setSubmitStatus({
           type: "error",
@@ -357,6 +397,8 @@ export function ContactSection({
               autoComplete="off"
               aria-hidden="true"
             />
+
+            <div className="h-captcha" data-captcha="true" data-theme="dark" />
 
             <button
               type="submit"

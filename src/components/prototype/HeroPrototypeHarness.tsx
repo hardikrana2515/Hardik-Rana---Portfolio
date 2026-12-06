@@ -30,7 +30,9 @@ export function HeroPrototypeHarness() {
   const [forcedMode] = useState<MotionMode | "auto">("auto");
   const [replayTrigger] = useState(0);
   const [scrubProgress] = useState<number | null>(null);
-  const [motionState, setMotionState] = useState<HeroMotionStateReport | null>(null);
+  const [motionState, setMotionState] = useState<HeroMotionStateReport | null>(
+    null
+  );
   const [globalChapterId, setGlobalChapterId] =
     useState<GlobalChapterId>("home");
   const [activeProject, setActiveProject] = useState<ExhibitionId>("nuvora");
