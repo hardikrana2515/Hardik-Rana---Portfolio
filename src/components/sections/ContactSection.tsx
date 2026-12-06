@@ -46,18 +46,35 @@ export function ContactSection({
   } | null>(null);
 
   useEffect(() => {
-    if (
-      document.querySelector(
-        'script[src="https://web3forms.com/client/script.js"]'
-      )
-    ) {
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://web3forms.com/client/script.js";
-    script.async = true;
-    script.defer = true;
-    document.body.appendChild(script);
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const loadHCaptcha = () => {
+      if (
+        document.querySelector(
+          'script[src="https://web3forms.com/client/script.js"]'
+        )
+      ) {
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://web3forms.com/client/script.js";
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadHCaptcha();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
